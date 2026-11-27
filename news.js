@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-ui';
+  const NEWS_ID = '2026-11-28-icon';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
+    ['App-Icon neu gerendert:', 'Gleiche Farben und Motive wie das Titelbild.'],
     ['UI-Refresh:', 'Vektor-Header mit Haus, Camper und Auto auf warmer Farbpalette.'],
     ['Navigation entschlackt:', 'Neue Linien-Icons in der unteren Leiste.']
   ];
