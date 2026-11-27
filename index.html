@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haus-Cockpit</title>
+<meta name="description" content="Wiederkehrende Aufgaben für Haus, Camper, Auto und Verträge – privat und offline.">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top"><h1 id="title"></h1><p id="subtitle"></p></header>
+  <main id="view" tabindex="-1"></main>
+  <button id="fab" aria-label="Neue Aufgabe">+</button>
+  <nav class="tabbar" aria-label="Hauptnavigation">
+    <button data-tab="home"><span class="ti">🧭</span><span>Übersicht</span></button>
+    <button data-tab="aufgaben"><span class="ti">✅</span><span>Aufgaben</span></button>
+    <button data-tab="vorlagen"><span class="ti">📚</span><span>Vorlagen</span></button>
+    <button data-tab="verlauf"><span class="ti">🕘</span><span>Verlauf</span></button>
+    <button data-tab="mehr"><span class="ti">⚙️</span><span>Mehr</span></button>
+  </nav>
+</div>
+<div id="sheet"><div class="backdrop"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="cloud.js" data-app="haus-cockpit" data-key="haus-cockpit-v1" data-then="data.js,app.js"></script>
+</body>
+</html>
