@@ -1,12 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-27';
+  const NEWS_ID = '2026-11-27-gestaltung';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Countdown und Fortschritt:', 'Beides ist neu in der Übersicht.'],
-    ['Monatskalender:', 'Termine gibt es jetzt auch als Monatsansicht.'],
-    ['Updates von selbst:', 'Beim Öffnen holt sich die App die neue Version und zeigt hier, was sich geändert hat.']
+    ['Neues Aussehen:', 'Titelbild mit Haus, Camper und Auto, dazu warme Farben.'],
+    ['Neue Symbole:', 'Die Leiste unten ist ruhiger und klarer.']
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

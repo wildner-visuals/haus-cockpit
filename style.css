@@ -154,3 +154,26 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .day.sel .dots i{background:var(--accent-t)}
 .dayhead{margin:14px 4px 8px;font-weight:650;font-size:15px}
 .calendar .row{margin-bottom:6px;padding:10px 12px}
+
+/* ---------- Gestaltung 27.11.2026: Zuhause – Haus, Camper, Auto im Abendlicht ---------- */
+:root{--bg:#f5f1ea;--card:#fffdf9;--line:#e6ddd0;--text:#1f2c36;--muted:#6d767c;--accent:#2c6a80;
+  --display:ui-rounded,"SF Pro Rounded","Avenir Next",system-ui,sans-serif;--shadow:0 1px 2px rgba(60,45,20,.06),0 8px 22px -12px rgba(60,45,20,.22)}
+@media(prefers-color-scheme:dark){:root{--bg:#131a20;--card:#1c252d;--line:#2d3944;--text:#edf1f2;--muted:#98a6ae;--accent:#6cc0d6;--accent-t:#07222b;--shadow:none}}
+body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2280%22%20height%3D%2280%22%3E%3Cpath%20d%3D%22M12%2024l10-8%2010%208M16%2022v9h12v-9%22%20fill%3D%22none%22%20stroke%3D%22%232c6a80%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M52%2064l10-8%2010%208%22%20fill%3D%22none%22%20stroke%3D%22%23b4533a%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%222%22/%3E%3C/svg%3E")}
+.top{position:relative;margin:0 -16px;padding:calc(env(safe-area-inset-top,0px) + 180px) 20px 10px;background:url(kopf.svg) center top/100% calc(env(safe-area-inset-top,0px) + 164px) no-repeat}
+.top::after{content:"";position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 144px);height:21px;background:var(--bg);border-radius:22px 22px 0 0}
+.top h1,.top p{position:relative;z-index:1}
+.top h1,.sec,.hm,.hbig b,.cdn b,.tile b,.panel h2,.empty h2,.sh-title,.tt,.calhead b{font-family:var(--display)}
+.top h1{font-size:30px}
+.hero{background:linear-gradient(135deg,#2c6a80 0%,#23415e 100%);box-shadow:0 12px 28px -10px rgba(35,65,94,.55)}
+.hero.h-soon{background:linear-gradient(135deg,#d9822b 0%,#a8501f 100%)}
+.hero.h-over{background:linear-gradient(135deg,#c8503f 0%,#8c2338 100%)}
+.hbig{border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.55);box-sizing:border-box}
+.card,.row,.tpl,.panel{border-radius:20px}
+.sec{color:var(--text);opacity:.8}
+.btn{border-radius:999px}
+.tabbar .ti,.tabbar .on .ti{filter:none;opacity:1;line-height:0;padding:3px 12px;border-radius:999px}
+.tabbar .ti svg{width:24px;height:24px}
+.tabbar .on .ti{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+#fab{box-shadow:0 8px 20px -4px color-mix(in srgb,var(--accent) 65%,transparent)}
+.empty .big{width:104px;height:104px;margin:0 auto 8px;display:grid;place-items:center;border-radius:50%;background:var(--card);box-shadow:var(--shadow);font-size:52px}
