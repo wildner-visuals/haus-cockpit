@@ -1,5 +1,5 @@
 /* Service Worker: macht die App offline nutzbar. Bei Änderungen an Dateien VERSION erhöhen. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'haus-cockpit-' + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'app.js', 'cloud.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];

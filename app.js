@@ -114,17 +114,73 @@ function closeSheet() { $('#sheet').classList.remove('open'); document.body.clas
 const sheetOpen = () => $('#sheet').classList.contains('open');
 
 /* ---------- Bausteine ---------- */
+/* Fortschritt: Anteil der Frist, der schon vergangen ist (0 = gerade erledigt, 1 = fällig/überfällig) */
+const IV_DAYS = { days: 1, weeks: 7, months: 30.4, years: 365 };
+function progressOf(t) {
+  const total = Math.max(1, (t.n || 1) * (IV_DAYS[t.u] || 30));
+  const left = diffDays(today(), t.due);
+  return Math.max(0, Math.min(1, 1 - left / total));
+}
+function cdnBadge(t) {
+  const d = diffDays(today(), t.due), s = status(t);
+  if (d < 0) return `<div class="cdn s-over"><b>${-d}</b><span>Tage über</span></div>`;
+  if (d === 0) return `<div class="cdn s-soon"><b>0</b><span>heute</span></div>`;
+  return `<div class="cdn s-${s}"><b>${d}</b><span>${d === 1 ? 'Tag' : 'Tage'}</span></div>`;
+}
+const bar = t => `<div class="pbar" aria-hidden="true"><i style="width:${Math.round(progressOf(t) * 100)}%"></i></div>`;
+
 function taskCard(t) {
   const s = status(t), a = area(t.area), p = progress(t);
   return `<div class="card s-${s}" data-act="open" data-id="${t.id}">
     <button class="check" data-act="done" data-id="${t.id}" aria-label="Erledigt: ${esc(t.title)}">✓</button>
     <div class="cbody"><div class="ct">${esc(t.title)}</div>
-      <div class="cm"><span class="due">${dueLabel(t)}</span><span class="chip">${a.icon} ${esc(a.name)}</span>${p ? `<span class="chip">☑︎ ${p}</span>` : ''}</div></div>
+      <div class="cm"><span class="due">${dueLabel(t)}</span><span class="chip">${a.icon} ${esc(a.name)}</span>${p ? `<span class="chip">☑︎ ${p}</span>` : ''}</div>
+      ${bar(t)}</div>
+    ${cdnBadge(t)}
   </div>`;
 }
 const chips = (cur, act) => `<div class="chips">${[{ id: 'all', name: 'Alle', icon: '' }, ...S.areas].map(a =>
   `<button class="fchip ${cur === a.id ? 'on' : ''}" data-act="${act}" data-id="${a.id}">${a.icon} ${esc(a.name)}</button>`).join('')}</div>`;
 const section = (cls, title, count, body) => body ? `<section><h2 class="sec"><i class="dot ${cls}"></i>${title}<em>${count}</em></h2>${body}</section>` : '';
+
+/* Alle Fälligkeiten (auch wiederkehrende) je Tag für einen Zeitraum */
+function occurrences(from, to) {
+  const map = {};
+  S.tasks.forEach(t => {
+    let d = t.due, guard = 0;
+    while (d < from && guard++ < 20000) d = addInterval(d, t.n, t.u);
+    while (d <= to && guard++ < 40000) { (map[d] = map[d] || []).push(t); d = addInterval(d, t.n, t.u); }
+  });
+  return map;
+}
+const monthStart = s => { const d = parse(s); return iso(new Date(d.getFullYear(), d.getMonth(), 1)); };
+const shiftMonth = (s, k) => { const d = parse(s); return iso(new Date(d.getFullYear(), d.getMonth() + k, 1)); };
+
+function viewCalendar() {
+  if (!ui.cal) ui.cal = monthStart(today());
+  if (!ui.day) ui.day = today();
+  const first = parse(ui.cal), last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  const occ = occurrences(iso(first), iso(last));
+  const offset = (first.getDay() + 6) % 7;
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push('<span></span>');
+  for (let day = 1; day <= last.getDate(); day++) {
+    const key = iso(new Date(first.getFullYear(), first.getMonth(), day));
+    const list = occ[key] || [];
+    const st = list.reduce((acc, t) => { const d = diffDays(today(), key); const s = d < 0 ? 'over' : d <= S.settings.soon ? 'soon' : 'ok'; return acc === 'over' || s === 'over' ? 'over' : acc === 'soon' || s === 'soon' ? 'soon' : 'ok'; }, 'ok');
+    const dots = list.length ? `<span class="dots">${list.slice(0, 3).map(() => `<i class="${st}"></i>`).join('')}</span>` : '';
+    cells.push(`<button class="day ${key === today() ? 'today' : ''} ${key === ui.day ? 'sel' : ''} ${list.length ? 'has' : ''}" data-act="calday" data-id="${key}" aria-label="${fmt(key)}">${day}${dots}</button>`);
+  }
+  const dayList = (occ[ui.day] || []).map(t => `<div class="row" data-act="open" data-id="${t.id}"><div class="cbody"><div class="ct">${esc(t.title)}</div><div class="cm"><span class="chip">${area(t.area).icon} ${esc(area(t.area).name)}</span></div></div></div>`).join('');
+  const head = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<span class="wd">${x}</span>`).join('');
+  const mname = first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  return `<section class="panel calendar">
+      <div class="calhead"><button class="x" data-act="calmove" data-id="-1" aria-label="Vormonat">‹</button><b>${mname}</b><button class="x" data-act="calmove" data-id="1" aria-label="Nächster Monat">›</button></div>
+      <div class="grid">${head}${cells.join('')}</div>
+      <div class="dayhead">${fmt(ui.day)}</div>
+      ${dayList || '<p class="hint">An diesem Tag ist nichts fällig.</p>'}
+    </section>`;
+}
 
 /* ---------- Ansichten ---------- */
 function viewHome() {
@@ -135,17 +191,22 @@ function viewHome() {
   const since = addInterval(today(), -30, 'days');
   const done = S.history.filter(h => h.date >= since).slice(0, 8);
   if (!S.tasks.length) return `<div class="empty"><div class="big">🧭</div><h2>Willkommen im Haus-Cockpit</h2>
-    <p>Hier siehst du auf einen Blick, was erledigt werden muss. Starte mit einer Vorlage oder lege eine eigene Aufgabe an.</p>
+    <p>Hier siehst du, wie viele Tage es noch bis zum nächsten Termin ist. Starte mit einer Vorlage oder lege eine eigene Aufgabe an.</p>
     <button class="btn primary" data-act="tab" data-id="vorlagen">Vorlagen ansehen</button>
     <button class="btn" data-act="new">Eigene Aufgabe anlegen</button></div>`;
-  const msg = over.length ? `${over.length} ${over.length === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} überfällig`
-    : soon.length ? `${soon.length} ${soon.length === 1 ? 'Aufgabe wird' : 'Aufgaben werden'} bald fällig` : 'Alles im grünen Bereich';
-  const hero = `<div class="hero ${over.length ? 'h-over' : soon.length ? 'h-soon' : 'h-ok'}"><div class="light"><i class="r ${over.length ? 'on' : ''}"></i><i class="y ${!over.length && soon.length ? 'on' : ''}"></i><i class="g ${!over.length && !soon.length ? 'on' : ''}"></i></div>
-    <div><div class="hm">${msg}</div><div class="hs">${fmt(today())}</div></div></div>`;
+  const next = S.tasks.filter(t => diffDays(today(), t.due) >= 0).sort(byDue)[0];
+  const sumText = over.length || soon.length
+    ? [over.length && `${over.length} überfällig`, soon.length && `${soon.length} bald fällig`].filter(Boolean).join(' · ')
+    : 'Alles im grünen Bereich';
+  const nextHero = next ? `<button class="hero" data-act="open" data-id="${next.id}">
+      <div class="hbig"><b>${diffDays(today(), next.due)}</b><span>${diffDays(today(), next.due) === 1 ? 'Tag' : 'Tage'}</span></div>
+      <div class="hbody"><div class="hk">Nächster Termin</div><div class="hm">${esc(next.title)}</div><div class="hs">${fmt(next.due)} · ${area(next.area).icon} ${esc(area(next.area).name)}</div>${bar(next)}</div>
+    </button>` : '';
+  const top = `<div class="status ${over.length ? 's-over' : soon.length ? 's-soon' : 's-ok'}"><span class="sdot"></span>${sumText}<em>${fmt(today())}</em></div>`;
   const tiles = `<div class="tiles"><div class="tile t-over"><b>${over.length}</b><span>überfällig</span></div>
     <div class="tile t-soon"><b>${soon.length}</b><span>bald fällig</span></div><div class="tile t-ok"><b>${ok}</b><span>im Plan</span></div></div>`;
   const doneHtml = done.map(h => `<div class="row done"><span class="tick">✓</span><div class="cbody"><div class="ct">${esc(h.title)}</div><div class="cm"><span class="due">${fmt(h.date, false)}</span><span class="chip">${area(h.area).icon} ${esc(area(h.area).name)}</span></div></div></div>`).join('');
-  return hero + tiles
+  return top + nextHero + viewCalendar() + tiles
     + section('r', 'Überfällig', over.length, over.map(taskCard).join(''))
     + section('y', 'Bald fällig', soon.length, soon.map(taskCard).join(''))
     + section('g', 'Zuletzt erledigt', done.length, done.length ? doneHtml + `<button class="link" data-act="tab" data-id="verlauf">Gesamter Verlauf</button>` : '')
@@ -195,7 +256,7 @@ function viewMore() {
   <section class="panel"><h2>Daten</h2><button class="btn danger" data-act="reset">Alle Daten löschen</button>
     <p class="hint">Haus-Cockpit · Version ${APP_VERSION}. Kein Tracking. Daten nur in eurer privaten Cloud.</p></section>`;
 }
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const TITLES = { home: ['Haus-Cockpit', 'Dein Überblick'], aufgaben: ['Aufgaben', 'Nach Bereich'], vorlagen: ['Vorlagen', 'Typische Aufgaben'], verlauf: ['Verlauf', 'Was wann erledigt wurde'], mehr: ['Mehr', 'Backup & Einstellungen'] };
 function render() {
   const [t, s] = TITLES[ui.tab];
@@ -268,6 +329,8 @@ document.addEventListener('click', e => {
   const act = el.dataset.act, id = el.dataset.id;
   switch (act) {
     case 'tab': ui.tab = id; render(); window.scrollTo(0, 0); break;
+    case 'calmove': ui.cal = shiftMonth(ui.cal, +id); render(); break;
+    case 'calday': ui.day = id; render(); break;
     case 'new': openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true); break;
     case 'open': openDetail(id); break;
     case 'done': e.stopPropagation(); complete(id); break;
