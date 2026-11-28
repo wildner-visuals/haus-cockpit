@@ -1,11 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-vorlagen';
+  const NEWS_ID = '2026-11-28-push-neustart';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Vier neue Vorlagen:', 'Heizungswartung, Schornsteinfeger, Feuerlöscher und Dachrinne, jeweils mit Erinnerungsintervall.'],
-    ['Support-Knopf oben rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet in der App-Datenbank, mit App und Seite.'],
+    ['Erinnerungen aufs Handy:', 'Unten links kannst du Push-Benachrichtigungen aktivieren. Die Anmeldung wird beim Server gespeichert und beim Öffnen geprüft.'],
+    ['Support oben rechts:', 'Für Wünsche, Fehler und Fragen bitte den Support-Knopf nutzen. Das ist der direkte Weg zu Julius.'],
+    ['Anmeldung neu:', 'Alle Geräte melden sich einmal neu an, damit der Schlüssel überall stimmt.'],
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
