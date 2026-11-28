@@ -113,5 +113,16 @@ const TEMPLATES = [
     tip: 'Auffrischungen (z. B. Tetanus, Grippe, Corona) einmal im Jahr durchgehen.' },
   { a: 'gesundheit', title: 'Hausapotheke prüfen', n: 1, u: 'years',
     tip: 'Verfallsdaten kontrollieren, Pflaster, Fieberthermometer und Schmerzmittel ergänzen.',
-    list: ['Abgelaufene Medikamente entsorgen', 'Verbandsmaterial ergänzen', 'Fieberthermometer testen', 'Sonnenschutz / Reiseapotheke'] }
+    list: ['Abgelaufene Medikamente entsorgen', 'Verbandsmaterial ergänzen', 'Fieberthermometer testen', 'Sonnenschutz / Reiseapotheke'] },
+
+  // Ergänzungen Haus und Technik
+  { a: 'wohnung', title: 'Heizungswartung', n: 1, u: 'years', m: 10,
+    tip: 'Jährlich vor der Heizperiode: Brenner, Filter und Druck prüfen lassen. Schützt vor Ausfall im Winter und hält den Verbrauch niedrig.' },
+  { a: 'wohnung', title: 'Schornsteinfeger-Termin', n: 1, u: 'years', m: 9,
+    tip: 'Kehrtermin und Feuerstätten-Überprüfung nach Plan des Bezirksschornsteinfegers. Termin rechtzeitig ansetzen.' },
+  { a: 'wohnung', title: 'Feuerlöscher prüfen', n: 2, u: 'years',
+    tip: 'Druckanzeige im grünen Bereich, Plakette und Haltbarkeit kontrollieren. Ersetzen, wenn abgelaufen.',
+    list: ['Küche', 'Flur', 'Camper / Auto'] },
+  { a: 'wohnung', title: 'Dachrinne und Fallrohre reinigen', n: 1, u: 'years', m: 11,
+    tip: 'Vor dem Herbst Laub entfernen. Verstopfte Rinnen führen schnell zu Feuchteschäden an der Fassade.' }
 ];

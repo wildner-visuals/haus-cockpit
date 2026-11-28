@@ -1,13 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-hilfe';
+  const NEWS_ID = '2026-11-28-vorlagen';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Hilfe-Knopf unten rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet per Telegram und E-Mail bei Julius, mit App und Uhrzeit.'],
-    ['App-Icon neu gerendert:', 'Gleiche Farben und Motive wie das Titelbild.'],
-    ['UI-Refresh:', 'Vektor-Header mit Haus, Camper und Auto auf warmer Farbpalette.'],
-    ['Navigation entschlackt:', 'Neue Linien-Icons in der unteren Leiste.']
+    ['Vier neue Vorlagen:', 'Heizungswartung, Schornsteinfeger, Feuerlöscher und Dachrinne, jeweils mit Erinnerungsintervall.'],
+    ['Support-Knopf oben rechts:', 'Schreib direkt, was nicht klappt. Die Nachricht landet in der App-Datenbank, mit App und Seite.'],
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
