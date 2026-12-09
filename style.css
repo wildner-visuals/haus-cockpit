@@ -177,3 +177,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 .tabbar .on .ti{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 #fab{box-shadow:0 8px 20px -4px color-mix(in srgb,var(--accent) 65%,transparent)}
 .empty .big{width:104px;height:104px;margin:0 auto 8px;display:grid;place-items:center;border-radius:50%;background:var(--card);box-shadow:var(--shadow);font-size:52px}
+
+/* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
+:focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
