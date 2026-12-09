@@ -258,7 +258,14 @@ function viewMore() {
 }
 const APP_VERSION = '1.1';
 const TITLES = { home: ['Haus-Cockpit', 'Dein Überblick'], aufgaben: ['Aufgaben', 'Nach Bereich'], vorlagen: ['Vorlagen', 'Typische Aufgaben'], verlauf: ['Verlauf', 'Was wann erledigt wurde'], mehr: ['Mehr', 'Backup & Einstellungen'] };
+// Zahl überfälliger Aufgaben am App-Symbol (wo das iPhone/Android es unterstützt)
+function updateBadge() {
+  if (!('setAppBadge' in navigator)) return;
+  const n = S.tasks.filter(t => diffDays(today(), t.due) < 0).length;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
 function render() {
+  updateBadge();
   const [t, s] = TITLES[ui.tab];
   $('#title').textContent = t; $('#subtitle').textContent = s;
   $('#view').innerHTML = { home: viewHome, aufgaben: viewTasks, vorlagen: viewTemplates, verlauf: viewHistory, mehr: viewMore }[ui.tab]();
