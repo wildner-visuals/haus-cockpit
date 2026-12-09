@@ -1,10 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-09-app-badge';
+  const NEWS_ID = '2026-12-09-bewegung';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Zahl am Symbol:', 'Auf dem Home-Bildschirm zeigt das App-Symbol, wie viele Aufgaben überfällig sind. Das klappt auf dem iPhone ab iOS 16.4, wenn die App installiert ist.'],
+    ['Abhaken mit Schwung:', 'Der Haken füllt sich grün, die Karte gleitet weg, dann steht der nächste Termin fest. Rückgängig bleibt wie gewohnt.'],
+    ['Besser lesbar:', 'Die Farben für „bald fällig“ und „im Plan“ sind kräftiger, auch in der Sonne gut zu erkennen.'],
+    ['Kleinigkeiten:', 'Weiche Übergänge zwischen den Reitern, Ladeanzeige beim Start, Esc schließt Fenster, Verlauf-Einträge lassen sich zurückholen.'],
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

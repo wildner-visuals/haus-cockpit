@@ -264,13 +264,22 @@ function updateBadge() {
   const n = S.tasks.filter(t => diffDays(today(), t.due) < 0).length;
   (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
+let lastTab = null;
 function render() {
   updateBadge();
+  // Beim Wechsel des Reiters bauen sich die Einträge gestaffelt auf (nicht bei jedem Neuzeichnen)
+  const fresh = lastTab !== ui.tab; lastTab = ui.tab;
   const [t, s] = TITLES[ui.tab];
   $('#title').textContent = t; $('#subtitle').textContent = s;
   $('#view').innerHTML = { home: viewHome, aufgaben: viewTasks, vorlagen: viewTemplates, verlauf: viewHistory, mehr: viewMore }[ui.tab]();
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   $('#fab').style.display = ['home', 'aufgaben'].includes(ui.tab) ? '' : 'none';
+  if (fresh) {
+    const v = $('#view');
+    v.querySelectorAll(':scope > *, :scope > section > .card').forEach((n, i) => n.style.setProperty('--i', Math.min(i, 12)));
+    v.classList.remove('intro'); void v.offsetWidth; v.classList.add('intro');
+    clearTimeout(render.t); render.t = setTimeout(() => v.classList.remove('intro'), 900);
+  }
 }
 
 /* ---------- Detail & Formular ---------- */
@@ -340,7 +349,17 @@ document.addEventListener('click', e => {
     case 'calday': ui.day = id; render(); break;
     case 'new': openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true); break;
     case 'open': openDetail(id); break;
-    case 'done': e.stopPropagation(); complete(id); break;
+    case 'done': {
+      e.stopPropagation();
+      // Erfolgsanimation am Haken bzw. an der Karte, dann erst abschließen
+      const card = el.closest('.card');
+      if (card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (card.classList.contains('doing')) break;
+        card.classList.add('doing'); if (navigator.vibrate) navigator.vibrate(12);
+        setTimeout(() => complete(id), 380);
+      } else complete(id);
+      break;
+    }
     case 'edit': openForm(task(id), false); break;
     case 'del': if (confirm('Aufgabe wirklich löschen? Der Verlauf bleibt erhalten.')) { S.tasks = S.tasks.filter(t => t.id !== id); save(); closeSheet(); toast('Aufgabe gelöscht'); } break;
     case 'cal': toCalendar(task(id)); break;
@@ -352,7 +371,12 @@ document.addEventListener('click', e => {
       const t = TEMPLATES[+id];
       openForm({ title: t.title, area: S.areas.some(a => a.id === t.a) ? t.a : S.areas[0].id, n: t.n, u: t.u, due: nextMonthDate(t.m), checklist: t.list || [], notes: t.tip || '' }, true); break;
     }
-    case 'delhist': S.history = S.history.filter(h => h.id !== id); save(); render(); break;
+    case 'delhist': {
+      const i = S.history.findIndex(h => h.id === id); if (i < 0) break;
+      const [gone] = S.history.splice(i, 1); save(); render();
+      toast('Eintrag gelöscht', 'Rückgängig', () => { S.history.splice(Math.min(i, S.history.length), 0, gone); save(); render(); });
+      break;
+    }
     case 'soon': S.settings.soon = +id; save(); render(); break;
     case 'export': {
       S.lastBackup = new Date().toISOString(); save();
@@ -404,6 +428,7 @@ document.addEventListener('submit', e => { if (e.target.id === 'form') { e.preve
 document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
 $('#fab').addEventListener('click', () => openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true));
 $('#sheet .backdrop').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen()) closeSheet(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheetOpen()) render(); });
 
 render();

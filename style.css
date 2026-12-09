@@ -181,3 +181,39 @@ body{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w
 /* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
 :focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---------- Bewegung, Kontrast und Bedienung 09.12.2026 ---------- */
+/* Textfarben auf hellen Ampel-Flächen dunkler (WCAG AA); Flächen und Balken bleiben kräftig */
+:root{--red-t:#b8323a;--amber-t:#8a5a00;--green-t:#1d7048}
+@media(prefers-color-scheme:dark){:root{--red-t:var(--red);--amber-t:var(--amber);--green-t:var(--green)}}
+.t-over,.cdn.s-over,.duebox.s-over,.s-over .due{color:var(--red-t)}
+.t-soon,.cdn.s-soon,.duebox.s-soon,.s-soon .due{color:var(--amber-t)}
+.t-ok,.cdn,.duebox,.chip.ok,.row.done .tick{color:var(--green-t)}
+/* Ladeanzeige bis Anmeldung und Abgleich fertig sind */
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:48px 0;color:var(--muted);font-weight:600}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent);animation:hc-spin .8s linear infinite}
+@keyframes hc-spin{to{transform:rotate(360deg)}}
+/* Reiterwechsel: Inhalte gleiten gestaffelt herein */
+#view.intro>*,#view.intro>section>.card{animation:hc-in .3s cubic-bezier(.2,.8,.25,1) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes hc-in{from{opacity:0;transform:translateY(10px)}}
+/* Rückmeldung beim Tippen */
+.card,.row,.hero,.tile,.fchip,.btn,.day,.seg button,.tabbar button,.x,.link{transition:transform .14s ease-out,background-color .18s ease-out,color .18s ease-out,box-shadow .2s ease-out}
+.card:active,.hero:active{transform:scale(.985)}
+.btn:active,.fchip:active,.seg button:active{transform:scale(.97)}
+.day:active,.x:active,.tabbar button:active{transform:scale(.92)}
+#fab{transition:transform .14s ease-out}
+/* Abhaken: Haken füllt sich, Karte gleitet zur Seite */
+.card.doing .check{background:var(--green);border-color:var(--green);color:#fff;animation:hc-pop .3s cubic-bezier(.3,1.6,.5,1)}
+.card.doing{animation:hc-out .38s ease-in .12s forwards;pointer-events:none}
+@keyframes hc-pop{50%{transform:scale(1.2)}}
+@keyframes hc-out{to{opacity:0;transform:translateX(40px)}}
+/* Tipp-Flächen mindestens 44 px */
+.x{width:44px;height:44px}
+.calhead .x{height:44px}
+/* Sheet-Übergang etwas weicher, Toast gleitet */
+.sheet{transition:transform .28s cubic-bezier(.2,.8,.25,1)}
+#toast{transition:opacity .2s ease-out,transform .24s cubic-bezier(.2,.8,.25,1)}
+#toast button{min-height:44px;padding:6px 10px}
+@media (prefers-reduced-motion: reduce){#view.intro>*,#view.intro>section>.card,.card.doing,.card.doing .check{animation:none!important}.spin{animation-duration:2s!important;animation-iteration-count:infinite!important}}
+/* Hinweis unter dem Support-Knopf, damit „Rückgängig“ frei bleibt */
+#toast{top:calc(env(safe-area-inset-top,0px) + 64px)}
