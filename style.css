@@ -229,3 +229,23 @@ body>[data-push-knopf]{display:none!important}
 /* Mikrotypografie: Name nicht trennen, Überschriften ausgewogen umbrechen */
 .nobr{white-space:nowrap}
 .empty h2,.sh-title,.hm{text-wrap:balance}
+
+/* ---------- Zuständigkeit und Kosten 17.12.2026 ---------- */
+.personen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+.personen button{padding:10px 2px 8px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);line-height:1.15;min-width:0}
+.personen b{display:block;font:750 21px/1.1 var(--display)}
+.personen span{display:block;margin-top:3px;font-size:12px;color:var(--muted);white-space:nowrap;letter-spacing:-.01em}
+.personen .on{background:var(--accent);color:var(--accent-t)}.personen .on span{color:inherit}
+.wahl button{font-size:14px}
+.geld{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row.done .cbody[data-act]{cursor:pointer}
+.kosten{padding:18px}
+.kkopf{display:flex;align-items:center;justify-content:space-between;gap:12px}.kkopf h2{margin:0}
+.kkopf select{width:auto;min-width:96px;padding-right:32px}
+.ksumme{font:750 38px/1.1 var(--display);letter-spacing:-.02em;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.kosten .hint{margin:8px 0 0}
+.kzeile{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:8px 0;font-size:15px}
+.kzeile b{font-variant-numeric:tabular-nums}
+.kzeile i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--accent)}
+
+.fchip{min-height:44px}

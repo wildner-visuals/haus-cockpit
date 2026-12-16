@@ -1,11 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-16-erinnerungen';
+  const NEWS_ID = '2026-12-17-wer-kosten';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Freie Sicht:', 'Der Knopf „Erinnerungen aufs Handy“ schwebt nicht mehr über den Karten, er steht jetzt unter „Mehr“.'],
-    ['Besser lesbar:', 'Hinweis-Fenster haben in Hell und Dunkel mehr Kontrast, die Knöpfe darin sind größer.'],
+    ['Wer macht was:', 'Jede Aufgabe kann Pan, Tinkerbell oder euch beiden gehören. Unter „Aufgaben“ filterst du danach.'],
+    ['Kosten:', 'Beim Erledigen kannst du eintragen, was es gekostet hat. Unter „Verlauf“ steht die Jahressumme, aufgeteilt nach Bereich.'],
+    ['Nachträglich ändern:', 'Tippe im Verlauf auf einen Eintrag, um Datum, Kosten oder Person zu korrigieren.'],
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
