@@ -1,12 +1,11 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-09-bewegung';
+  const NEWS_ID = '2026-12-16-erinnerungen';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Abhaken mit Schwung:', 'Der Haken füllt sich grün, die Karte gleitet weg, dann steht der nächste Termin fest. Rückgängig bleibt wie gewohnt.'],
-    ['Besser lesbar:', 'Die Farben für „bald fällig“ und „im Plan“ sind kräftiger, auch in der Sonne gut zu erkennen.'],
-    ['Kleinigkeiten:', 'Weiche Übergänge zwischen den Reitern, Ladeanzeige beim Start, Esc schließt Fenster, Verlauf-Einträge lassen sich zurückholen.'],
+    ['Freie Sicht:', 'Der Knopf „Erinnerungen aufs Handy“ schwebt nicht mehr über den Karten, er steht jetzt unter „Mehr“.'],
+    ['Besser lesbar:', 'Hinweis-Fenster haben in Hell und Dunkel mehr Kontrast, die Knöpfe darin sind größer.'],
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

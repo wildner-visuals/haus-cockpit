@@ -190,7 +190,7 @@ function viewHome() {
   const ok = all.filter(x => x.s === 'ok').length;
   const since = addInterval(today(), -30, 'days');
   const done = S.history.filter(h => h.date >= since).slice(0, 8);
-  if (!S.tasks.length) return `<div class="empty"><div class="big">🧭</div><h2>Willkommen im Haus-Cockpit</h2>
+  if (!S.tasks.length) return `<div class="empty"><div class="big">🧭</div><h2>Willkommen im <span class="nobr">Haus-Cockpit</span></h2>
     <p>Hier siehst du, wie viele Tage es noch bis zum nächsten Termin ist. Starte mit einer Vorlage oder lege eine eigene Aufgabe an.</p>
     <button class="btn primary" data-act="tab" data-id="vorlagen">Vorlagen ansehen</button>
     <button class="btn" data-act="new">Eigene Aufgabe anlegen</button></div>`;
@@ -246,6 +246,7 @@ function viewMore() {
   return `<section class="panel"><h2>Backup</h2><p class="hint">Deine Daten liegen in eurer privaten Cloud und auf diesem Gerät. Ein Backup als Datei ist trotzdem sinnvoll. ${lb}.</p>
     <button class="btn primary" data-act="export">Backup exportieren</button><button class="btn" data-act="import">Backup importieren</button>
     <input type="file" id="file" accept="application/json,.json" hidden></section>
+  <section class="panel push-panel"><h2>Erinnerungen</h2><p class="hint">Hinweise aufs Handy, wenn es etwas Neues gibt.</p><div id="push-slot"></div></section>
   <section class="panel"><h2>Kalender</h2><p class="hint">Alle Aufgaben mit ihrem nächsten Termin als Kalenderdatei (.ics) für den iPhone-Kalender.</p>
     <button class="btn" data-act="icsall">Alle Termine exportieren</button></section>
   <section class="panel"><h2>Einstellungen</h2><label class="lbl">Als „bald fällig“ zeigen ab</label>
@@ -430,6 +431,18 @@ $('#fab').addEventListener('click', () => openForm({ title: '', area: ui.area !=
 $('#sheet .backdrop').addEventListener('click', closeSheet);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen()) closeSheet(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheetOpen()) render(); });
+
+// Push-Knopf (push.js) schwebt nicht über Karten, sondern steht unter „Mehr“ → Erinnerungen
+let pushBtn = null;
+function parkPush() {
+  const b = document.querySelector('[data-push-knopf]');
+  if (b) pushBtn = b;
+  if (!pushBtn) return;
+  if (!pushBtn.isConnected && !pushBtn.parentElement) { pushBtn = null; return; }   // von push.js entfernt
+  const slot = document.getElementById('push-slot');
+  if (slot && pushBtn.parentElement !== slot) slot.append(pushBtn);
+}
+new MutationObserver(parkPush).observe(document.body, { childList: true, subtree: true });
 
 render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
