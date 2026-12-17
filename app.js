@@ -12,12 +12,13 @@ const today = () => iso(new Date());
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(parse(s));
-function addInterval(s, n, unit) {
+// anker = Wunschtag im Monat (z. B. 31). So folgt auf den 28. Februar wieder der 31. März.
+function addInterval(s, n, unit, anker) {
   const d = parse(s);
   if (unit === 'days') d.setDate(d.getDate() + n);
   else if (unit === 'weeks') d.setDate(d.getDate() + 7 * n);
   else {
-    const months = unit === 'years' ? n * 12 : n, day = d.getDate();
+    const months = unit === 'years' ? n * 12 : n, day = anker || d.getDate();
     d.setDate(1); d.setMonth(d.getMonth() + months);
     d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   }
@@ -26,6 +27,12 @@ function addInterval(s, n, unit) {
 const fmt = (s, withYear = true) => parse(s).toLocaleDateString('de-DE',
   withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
 const UNITS = { days: ['Tag', 'Tage'], weeks: ['Woche', 'Wochen'], months: ['Monat', 'Monate'], years: ['Jahr', 'Jahre'] };
+const tagVon = s => parse(s).getDate();
+const ICO = {
+  wdh: '<path d="M4 11a8 8 0 0114-4l2 2M20 4v5h-5M20 13a8 8 0 01-14 4l-2-2M4 20v-5h5"/>',
+  kal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>'
+};
+const ico = k => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 function everyText(t) {
   const { n, u } = t;
   if (n === 1) return { days: 'täglich', weeks: 'wöchentlich', months: 'monatlich', years: 'jährlich' }[u];
@@ -69,7 +76,7 @@ function betrag(s) {
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
   return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : NaN;
 }
-const feldWert = n => n == null ? '' : String(n).replace('.', ',');
+const feldWert = n => n == null ? '' : (n % 1 ? n.toFixed(2) : String(n)).replace('.', ',');
 const jahrKosten = (jahr, test = () => true) => S.history.filter(h => h.kosten && h.date.startsWith(jahr) && test(h)).reduce((a, h) => a + h.kosten, 0);
 // Erwartete Kosten im Jahr: Betrag je Mal × Häufigkeit
 const proJahr = t => (t.kosten || 0) * ({ days: 365, weeks: 52, months: 12, years: 1 }[t.u] / t.n);
@@ -77,13 +84,13 @@ const proJahr = t => (t.kosten || 0) * ({ days: 365, weeks: 52, months: 12, year
 /* ---------- Aktionen ---------- */
 function complete(id, kosten) {
   const t = task(id); if (!t) return;
-  const prev = { due: t.due, ticked: t.ticked, lastDone: t.lastDone };
+  const prev = { due: t.due, tag: t.tag, ticked: t.ticked, lastDone: t.lastDone };
   const entry = { id: uid(), taskId: t.id, title: t.title, area: t.area, date: today(), due: t.due };
   const k = kosten === undefined ? t.kosten : kosten; if (k) entry.kosten = k;
   if (ich()) entry.von = ich();
-  let next = addInterval(t.due, t.n, t.u);
-  if (diffDays(today(), next) <= 0) next = addInterval(today(), t.n, t.u);
-  t.due = next; t.ticked = {}; t.lastDone = today();
+  let tag = t.tag || tagVon(t.due), next = addInterval(t.due, t.n, t.u, tag);
+  if (diffDays(today(), next) <= 0) { tag = tagVon(today()); next = addInterval(today(), t.n, t.u); }
+  t.due = next; t.tag = tag; t.ticked = {}; t.lastDone = today();
   S.history.unshift(entry); save(); render(); closeSheet();
   toast(`Erledigt${entry.kosten ? ` für ${euro(entry.kosten)}` : ''}. Nächster Termin: ${fmt(next)}`, 'Rückgängig', () => {
     Object.assign(t, prev); S.history = S.history.filter(h => h.id !== entry.id); save(); render();
@@ -165,9 +172,9 @@ const section = (cls, title, count, body) => body ? `<section><h2 class="sec"><i
 function occurrences(from, to) {
   const map = {};
   S.tasks.forEach(t => {
-    let d = t.due, guard = 0;
-    while (d < from && guard++ < 20000) d = addInterval(d, t.n, t.u);
-    while (d <= to && guard++ < 40000) { (map[d] = map[d] || []).push(t); d = addInterval(d, t.n, t.u); }
+    let d = t.due, guard = 0; const tag = t.tag || tagVon(t.due);
+    while (d < from && guard++ < 20000) d = addInterval(d, t.n, t.u, tag);
+    while (d <= to && guard++ < 40000) { (map[d] = map[d] || []).push(t); d = addInterval(d, t.n, t.u, tag); }
   });
   return map;
 }
@@ -221,11 +228,9 @@ function viewHome() {
       <div class="hbody"><div class="hk">Nächster Termin</div><div class="hm">${esc(next.title)}</div><div class="hs">${fmt(next.due)} · ${area(next.area).icon} ${esc(area(next.area).name)}</div>${bar(next)}</div>
     </button>` : '';
   const top = `<div class="status ${over.length ? 's-over' : soon.length ? 's-soon' : 's-ok'}"><span class="sdot"></span>${sumText}<em>${fmt(today())}</em></div>`;
-  const tiles = `<div class="tiles"><div class="tile t-over"><b>${over.length}</b><span>überfällig</span></div>
-    <div class="tile t-soon"><b>${soon.length}</b><span>bald fällig</span></div><div class="tile t-ok"><b>${ok}</b><span>im Plan</span></div></div>`;
   const doneHtml = done.map(h => `<div class="row done"><span class="tick">✓</span><div class="cbody"><div class="ct">${esc(h.title)}</div><div class="cm"><span class="due">${fmt(h.date, false)}</span><span class="chip">${area(h.area).icon} ${esc(area(h.area).name)}</span></div></div></div>`).join('');
-  return top + nextHero + viewCalendar() + tiles
-    + section('r', 'Überfällig', over.length, over.map(taskCard).join(''))
+  // Überfälliges zuerst: Das ist das Einzige, was sofort etwas von dir will
+  return top + section('r', 'Überfällig', over.length, over.map(taskCard).join('')) + nextHero + viewCalendar()
     + section('y', 'Bald fällig', soon.length, soon.map(taskCard).join(''))
     + section('g', 'Zuletzt erledigt', done.length, done.length ? doneHtml + `<button class="link" data-act="tab" data-id="verlauf">Gesamter Verlauf</button>` : '')
     + (ok ? `<button class="link" data-act="tab" data-id="aufgaben">${ok === 1 ? '1 Aufgabe ist' : ok + ' Aufgaben sind'} später fällig. Alle anzeigen</button>` : '');
@@ -245,8 +250,8 @@ function viewTemplates() {
   return `<p class="hint">Typische Aufgaben zum Übernehmen. Du kannst alles vor dem Speichern anpassen.</p>` + chips(ui.tplArea, 'tarea') + list.map(t => {
     const a = area(t.a), have = S.tasks.some(x => x.title === t.title);
     return `<div class="tpl"><div class="tt">${esc(t.title)}</div>
-      <div class="cm"><span class="chip">${a.icon} ${esc(a.name)}</span><span class="chip">🔁 ${everyText(t)}</span>${t.list ? `<span class="chip">☑︎ ${t.list.length}</span>` : ''}${have ? '<span class="chip ok">✓ übernommen</span>' : ''}</div>
-      ${t.tip ? `<p class="tip">💡 ${esc(t.tip)}</p>` : ''}
+      <div class="cm"><span class="chip">${a.icon} ${esc(a.name)}</span><span class="chip">${ico('wdh')}${everyText(t)}</span>${t.list ? `<span class="chip">☑︎ ${t.list.length}</span>` : ''}${have ? '<span class="chip ok">✓ übernommen</span>' : ''}</div>
+      ${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}
       <button class="btn small ${have ? '' : 'primary'}" data-act="adopt" data-id="${t.i}">${have ? 'Nochmal übernehmen' : 'Übernehmen'}</button></div>`;
   }).join('');
 }
@@ -310,7 +315,7 @@ function viewMore() {
   <section class="panel"><h2>Daten</h2><button class="btn danger" data-act="reset">Alle Daten löschen</button>
     <p class="hint">Haus-Cockpit · Version ${APP_VERSION}. Kein Tracking. Daten nur in eurer privaten Cloud.</p></section>`;
 }
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const TITLES = { home: ['Haus-Cockpit', 'Dein Überblick'], aufgaben: ['Aufgaben', 'Nach Bereich'], vorlagen: ['Vorlagen', 'Typische Aufgaben'], verlauf: ['Verlauf', 'Was erledigt ist und was es kostet'], mehr: ['Mehr', 'Backup & Einstellungen'] };
 // Zahl überfälliger Aufgaben am App-Symbol (wo das iPhone/Android es unterstützt)
 function updateBadge() {
@@ -341,7 +346,7 @@ function openDetail(id) {
   const t = task(id); if (!t) return;
   const a = area(t.area), s = status(t), last = S.history.find(h => h.taskId === id);
   const list = (t.checklist || []).map((x, i) => `<label class="ck"><input type="checkbox" data-act="tick" data-id="${id}" data-i="${i}" ${(t.ticked || {})[x] ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('');
-  openSheet(`<div class="sh-head"><span class="chip">${a.icon} ${esc(a.name)}</span><span class="chip">🔁 ${everyText(t)}</span><span class="chip">${wer(t.wer)[1]} ${wer(t.wer)[0]}</span></div>
+  openSheet(`<div class="sh-head"><span class="chip">${a.icon} ${esc(a.name)}</span><span class="chip">${ico('wdh')}${everyText(t)}</span><span class="chip">${wer(t.wer)[1]} ${wer(t.wer)[0]}</span></div>
     <h2 class="sh-title">${esc(t.title)}</h2>
     <div class="duebox s-${s}"><b>${dueLabel(t)}</b><span>${fmt(t.due)}</span></div>
     ${t.notes ? `<p class="notes">${esc(t.notes)}</p>` : ''}
@@ -350,7 +355,7 @@ function openDetail(id) {
     ${jahrKosten(today().slice(0, 4), h => h.taskId === id) ? `<p class="hint">Dieses Jahr zusammen: ${euro(jahrKosten(today().slice(0, 4), h => h.taskId === id))}</p>` : ''}
     <label class="lbl" for="d-kosten">Was hat es gekostet? (freiwillig)</label><input id="d-kosten" inputmode="decimal" placeholder="z. B. 89,50" value="${feldWert(t.kosten)}">
     <button class="btn primary big" data-act="donekosten" data-id="${id}">✓ Erledigt, nächsten Termin setzen</button>
-    <div class="btnrow"><button class="btn" data-act="cal" data-id="${id}">📅 In Kalender</button><button class="btn" data-act="edit" data-id="${id}">Bearbeiten</button></div>
+    <div class="btnrow"><button class="btn" data-act="cal" data-id="${id}">${ico('kal')}In Kalender</button><button class="btn" data-act="edit" data-id="${id}">Bearbeiten</button></div>
     <button class="link" data-act="close">Schließen</button>`);
 }
 function nextMonthDate(m) {
@@ -383,7 +388,9 @@ function submitForm(f) {
   if (Number.isNaN(kosten)) return toast('Bitte einen Betrag wie 89,50 eingeben');
   const checklist = $('#f-list').value.split('\n').map(x => x.trim()).filter(Boolean);
   const data = { title, area: $('#f-area').value, n, u: $('#f-u').value, due, checklist, notes: $('#f-notes').value.trim(), wer: $('.wahl .on').dataset.id, kosten };
-  const id = f.dataset.id;
+  const id = f.dataset.id, monatlich = u => u === 'months' || u === 'years', bisher = id && task(id);
+  // Wunschtag behalten, solange der Termin nicht angefasst wurde
+  data.tag = bisher && bisher.tag && bisher.due === due && monatlich(bisher.u) && monatlich(data.u) ? bisher.tag : tagVon(due);
   if (id) { const t = task(id); const old = t.ticked || {}; Object.assign(t, data); t.ticked = Object.fromEntries(checklist.filter(x => old[x]).map(x => [x, true])); }
   else S.tasks.push({ id: uid(), ticked: {}, created: today(), ...data });
   save(); closeSheet(); toast(id ? 'Gespeichert' : 'Aufgabe angelegt');

@@ -249,3 +249,29 @@ body>[data-push-knopf]{display:none!important}
 .kzeile i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--accent)}
 
 .fchip{min-height:44px}
+
+/* ---------- Optik-Runde 2, 17.12.2026 ---------- */
+:root{color-scheme:light dark;--muted:#5c666d}
+@media(prefers-color-scheme:dark){:root{--muted:#98a6ae;--red-bg:#3b2427;--amber-bg:#352d1c;--green-bg:#1b342a}}
+.ico{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:5px}
+/* Texte im Feld bündig mit der Überschrift */
+.panel{padding:18px}.panel h2{margin-bottom:6px}.panel .hint,.panel .lbl{margin-left:0;margin-right:0}
+.calendar{padding:12px 12px 14px}
+/* Im Fenster heben sich Schilder und Auswahl vom Grund ab */
+.sheet .chip{background:var(--card);padding:5px 11px;border-radius:999px;font-size:13.5px}
+.sheet .seg button:not(.on){background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.sheet .seg button{border-radius:999px}
+.seg button{min-height:46px}
+/* Übersicht: Überfälliges steht direkt unter der Statuszeile */
+.status+section .sec{margin-top:16px}
+.hero{margin-top:16px}
+.status+.hero{margin-top:0}
+.calhead b{text-transform:none}
+/* Anmeldung in den Farben der App */
+body #cl{background:var(--bg)!important;color:var(--text)!important}
+body #cl form{background-color:var(--card)!important;border-radius:24px}
+body #cl h1{font-family:var(--display);font-size:26px}
+body #cl p,body #cl label{color:var(--muted)!important}
+body #cl select,body #cl input{background-color:var(--bg)!important;color:var(--text)!important;border-color:var(--line)!important}
+body #cl button{background:var(--accent)!important;color:var(--accent-t)!important;border-radius:999px;min-height:50px}
+.btn.danger{color:var(--red-t)}

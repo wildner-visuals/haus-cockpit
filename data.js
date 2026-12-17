@@ -5,7 +5,7 @@ const DEFAULT_AREAS = [
   { id: 'vertraege',  name: 'Verträge',  icon: '📄' },
   { id: 'auto',       name: 'Auto',      icon: '🚗' },
   { id: 'finanzen',   name: 'Finanzen',  icon: '💶' },
-  { id: 'gesundheit', name: 'Gesundheit', icon: '❤️' }
+  { id: 'gesundheit', name: 'Gesundheit', icon: '🩺' }
 ];
 
 /* a = Bereich, n/u = Intervall (days|weeks|months|years), m = empfohlener Monat (1–12) für den ersten Termin */
