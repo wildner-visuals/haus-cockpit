@@ -154,6 +154,15 @@ function cdnBadge(t) {
 }
 const bar = t => `<div class="pbar" aria-hidden="true"><i style="width:${Math.round(progressOf(t) * 100)}%"></i></div>`;
 
+// Aufschieben ohne „erledigt“: der gewohnte Monatstag (t.tag) bleibt für die nächste Runde erhalten
+function schieben(id, tage) {
+  const t = task(id); if (!t) return;
+  const prev = { due: t.due, tag: t.tag };
+  t.tag = t.tag || tagVon(t.due);
+  t.due = addInterval(diffDays(today(), t.due) < 0 ? today() : t.due, tage, 'days');
+  save(); closeSheet();
+  toast(`Verschoben auf ${fmt(t.due)}`, 'Rückgängig', () => { Object.assign(t, prev); save(); render(); });
+}
 function taskCard(t) {
   const s = status(t), a = area(t.area), p = progress(t);
   return `<div class="card s-${s}" data-act="open" data-id="${t.id}">
@@ -355,6 +364,7 @@ function openDetail(id) {
     ${jahrKosten(today().slice(0, 4), h => h.taskId === id) ? `<p class="hint">Dieses Jahr zusammen: ${euro(jahrKosten(today().slice(0, 4), h => h.taskId === id))}</p>` : ''}
     <label class="lbl" for="d-kosten">Was hat es gekostet? (freiwillig)</label><input id="d-kosten" inputmode="decimal" placeholder="z. B. 89,50" value="${feldWert(t.kosten)}">
     <button class="btn primary big" data-act="donekosten" data-id="${id}">✓ Erledigt, nächsten Termin setzen</button>
+    <div class="btnrow"><button class="btn" data-act="schieben" data-id="${id}" data-tage="7">+1 Woche</button><button class="btn" data-act="schieben" data-id="${id}" data-tage="30">+30 Tage</button></div>
     <div class="btnrow"><button class="btn" data-act="cal" data-id="${id}">${ico('kal')}In Kalender</button><button class="btn" data-act="edit" data-id="${id}">Bearbeiten</button></div>
     <button class="link" data-act="close">Schließen</button>`);
 }
@@ -438,6 +448,7 @@ document.addEventListener('click', e => {
     case 'edit': openForm(task(id), false); break;
     case 'del': if (confirm('Aufgabe wirklich löschen? Der Verlauf bleibt erhalten.')) { S.tasks = S.tasks.filter(t => t.id !== id); save(); closeSheet(); toast('Aufgabe gelöscht'); } break;
     case 'cal': toCalendar(task(id)); break;
+    case 'schieben': schieben(id, +el.dataset.tage); break;
     case 'logout': if (confirm('Abmelden?')) Cloud.logout(); break;
     case 'close': closeSheet(); break;
     case 'farea': ui.area = id; render(); break;
