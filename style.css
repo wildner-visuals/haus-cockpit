@@ -275,3 +275,6 @@ body #cl p,body #cl label{color:var(--muted)!important}
 body #cl select,body #cl input{background-color:var(--bg)!important;color:var(--text)!important;border-color:var(--line)!important}
 body #cl button{background:var(--accent)!important;color:var(--accent-t)!important;border-radius:999px;min-height:50px}
 .btn.danger{color:var(--red-t)}
+
+/* Optimierungs-Runde: Monatszeile auf der Startseite */
+.monat-zeile { margin: 6px 2px 0; font-size: 14px; color: var(--muted, #888); }
