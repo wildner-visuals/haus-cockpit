@@ -332,10 +332,10 @@ function viewMore() {
   <section class="panel"><h2>Einstellungen</h2><label class="lbl">Als „bald fällig“ zeigen ab</label>
     <div class="seg">${[7, 14, 30].map(d => `<button class="${S.settings.soon === d ? 'on' : ''}" data-act="soon" data-id="${d}">${d} Tage</button>`).join('')}</div>
     <button class="btn" data-act="areas">Bereiche verwalten</button></section>
-  <section class="panel"><h2>Konto</h2><p class="hint">Angemeldet als ${esc(window.Cloud ? Cloud.user() : '')}. Die Daten werden automatisch zwischen euren Geräten abgeglichen.</p>
-    <button class="btn" data-act="logout">Abmelden</button></section>
+  <section class="panel"><h2>Wer bist du?</h2><p class="hint">Die Daten gehören eurer Gruppe und werden zwischen den Geräten der Gruppe abgeglichen. Wähle, wer auf diesem Gerät tippt.</p>
+    <select id="ich-wahl">${Object.keys(WER).filter(k => k).map(k => `<option value="${k}" ${ich() === k ? 'selected' : ''}>${WER[k][0]}</option>`).join('')}</select></section>
   <section class="panel"><h2>Daten</h2><button class="btn danger" data-act="reset">Alle Daten löschen</button>
-    <p class="hint">Haus-Cockpit · Version ${APP_VERSION}. Kein Tracking. Daten nur in eurer privaten Cloud.</p></section>`;
+    <p class="hint">Haus-Cockpit · Version ${APP_VERSION}. Kein Tracking. Daten nur in eurer Gruppe.</p></section>`;
 }
 const APP_VERSION = '1.3';
 const TITLES = { home: ['Haus-Cockpit', 'Dein Überblick'], aufgaben: ['Aufgaben', 'Nach Bereich'], vorlagen: ['Vorlagen', 'Typische Aufgaben'], verlauf: ['Verlauf', 'Was erledigt ist und was es kostet'], mehr: ['Mehr', 'Backup & Einstellungen'] };
@@ -468,7 +468,6 @@ document.addEventListener('click', e => {
     case 'del': if (confirm('Aufgabe wirklich löschen? Der Verlauf bleibt erhalten.')) { S.tasks = S.tasks.filter(t => t.id !== id); save(); closeSheet(); toast('Aufgabe gelöscht'); } break;
     case 'cal': toCalendar(task(id)); break;
     case 'schieben': schieben(id, +el.dataset.tage); break;
-    case 'logout': if (confirm('Abmelden?')) Cloud.logout(); break;
     case 'close': closeSheet(); break;
     case 'farea': ui.area = id; render(); break;
     case 'tarea': ui.tplArea = id; render(); break;
