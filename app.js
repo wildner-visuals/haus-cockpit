@@ -217,6 +217,17 @@ function viewCalendar() {
 }
 
 /* ---------- Ansichten ---------- */
+// Nächste 7 Tage als Text, zum Teilen mit der Familie
+function wocheText() {
+  const zeilen = S.tasks.filter(t => diffDays(today(), t.due) >= 0 && diffDays(today(), t.due) <= 7).sort(byDue)
+    .map(t => `• ${fmt(t.due)}: ${t.title}${t.wer ? ' (' + WER[t.wer][0] + ')' : ''}`);
+  return `Diese Woche im Haus:\n` + (zeilen.length ? zeilen.join('\n') : 'Nichts ist fällig.');
+}
+// Erledigt im laufenden Monat, als kleine Zeile oben
+function monatErledigt() {
+  const ym = today().slice(0, 7);
+  return S.history.filter(h => h.date && h.date.startsWith(ym)).length;
+}
 function viewHome() {
   const all = S.tasks.map(t => ({ t, s: status(t) }));
   const over = all.filter(x => x.s === 'over').map(x => x.t).sort(byDue);
@@ -236,12 +247,14 @@ function viewHome() {
       <div class="hbig"><b>${diffDays(today(), next.due)}</b><span>${diffDays(today(), next.due) === 1 ? 'Tag' : 'Tage'}</span></div>
       <div class="hbody"><div class="hk">Nächster Termin</div><div class="hm">${esc(next.title)}</div><div class="hs">${fmt(next.due)} · ${area(next.area).icon} ${esc(area(next.area).name)}</div>${bar(next)}</div>
     </button>` : '';
-  const top = `<div class="status ${over.length ? 's-over' : soon.length ? 's-soon' : 's-ok'}"><span class="sdot"></span>${sumText}<em>${fmt(today())}</em></div>`;
+  const top = `<div class="status ${over.length ? 's-over' : soon.length ? 's-soon' : 's-ok'}"><span class="sdot"></span>${sumText}<em>${fmt(today())}</em></div>
+    <p class="monat-zeile">Diesen Monat schon <b>${monatErledigt()}</b> erledigt</p>`;
   const doneHtml = done.map(h => `<div class="row done"><span class="tick">✓</span><div class="cbody"><div class="ct">${esc(h.title)}</div><div class="cm"><span class="due">${fmt(h.date, false)}</span><span class="chip">${area(h.area).icon} ${esc(area(h.area).name)}</span></div></div></div>`).join('');
   // Überfälliges zuerst: Das ist das Einzige, was sofort etwas von dir will
   return top + section('r', 'Überfällig', over.length, over.map(taskCard).join('')) + nextHero + viewCalendar()
     + section('y', 'Bald fällig', soon.length, soon.map(taskCard).join(''))
     + section('g', 'Zuletzt erledigt', done.length, done.length ? doneHtml + `<button class="link" data-act="tab" data-id="verlauf">Gesamter Verlauf</button>` : '')
+    + `<button class="link" data-act="wochetext">📤 Diese Woche als Text teilen</button>`
     + (ok ? `<button class="link" data-act="tab" data-id="aufgaben">${ok === 1 ? '1 Aufgabe ist' : ok + ' Aufgaben sind'} später fällig. Alle anzeigen</button>` : '');
 }
 function viewTasks() {
@@ -443,6 +456,12 @@ document.addEventListener('click', e => {
       complete(id, k || 0); break;
     }
     case 'fwer': ui.wer = id; render(); break;
+    case 'wochetext': {
+      const txt = wocheText();
+      if (navigator.share) navigator.share({ text: txt }).catch(() => {});
+      else navigator.clipboard.writeText(txt).then(() => toast('In die Zwischenablage kopiert')).catch(() => {});
+      break;
+    }
     case 'fwahl': el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); break;
     case 'hist': openHist(id); break;
     case 'edit': openForm(task(id), false); break;
