@@ -37,10 +37,19 @@
     }
     return x.responseText ? JSON.parse(x.responseText) : null;
   };
+  // Heute-Einträge für die Gruppe (Cockpit „Heute“): nur Aufgaben, die bald fällig sind oder überfällig
+  const feedVon = (roh) => {
+    try {
+      const d = JSON.parse(roh), heute = new Date(); heute.setHours(12, 0, 0, 0);
+      const bald = (d.settings && d.settings.soon) || 14;
+      const liste = (d.tasks || []).filter(t => t.due).map(t => ({ t, n: Math.round((new Date(t.due + 'T12:00:00') - heute) / 86400000) })).filter(x => x.n <= bald).sort((a, b) => a.n - b.n);
+      return { funktionen: ['Aufgaben fällig'], heute: liste.map(({ t, n }) => ({ funktion: 'Aufgaben fällig', titel: t.title, zeit: t.due + 'T09:00:00', details: n < 0 ? 'überfällig seit ' + t.due : n === 0 ? 'heute fällig' : 'fällig in ' + n + ' Tagen' })) };
+    } catch (e) { return {}; }
+  };
   const hochladen = (code) => {
     const roh = localStorage.getItem(KEY);
     if (roh == null || !code) return;
-    rpc('grp_speichern', { p_code: code, p_app: APP, p_data: { roh: roh } });
+    rpc('grp_speichern', { p_code: code, p_app: APP, p_data: Object.assign({ roh: roh }, feedVon(roh)) });
     eingang.call(localStorage, OFFEN_K, '0');
   };
   const offeneUebertragen = () => { if (aktivCode() && localStorage.getItem(OFFEN_K) === '1') hochladen(aktivCode()); };
