@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-18-woche-teilen';
+  const NEWS_ID = '2026-12-18-woche-teilen-fein';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
+    ['Feinschliff:', 'Knöpfe reagieren beim Antippen, Überschriften brechen sauberer um, Support und Account verdecken beim Scrollen nichts mehr und die Anmeldung trägt die Farbe der App.'],
     ['Woche teilen:', 'Unten auf der Startseite schickst du die nächsten 7 Tage als Text an die Familie.'],
     ['Monatszeile:', 'Oben steht, wie viele Aufgaben du diesen Monat schon erledigt hast.'],
     ['Aufschieben:', 'In jeder Aufgabe gibt es jetzt „+1 Woche“ und „+30 Tage“, ohne sie als erledigt zu markieren. Mit Rückgängig.'],
