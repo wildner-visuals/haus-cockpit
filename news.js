@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-22-suche';
+  const NEWS_ID = '2026-12-22-hintergrund';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
+    ['Lebendiger Hintergrund:', 'Unten steht jetzt eine kleine Straße, in den Fenstern geht das Licht an und aus.'],
     ['Vorlagen suchen:', 'Du tippst zum Beispiel „Reifen“ und siehst sofort die passenden Vorlagen.'],
     ['Woche teilen:', 'Im Text an die Familie steht jetzt auch, was noch offen ist.'],
     ['Zuverlässiger:', 'Zweimal schnell getippt hakt nichts doppelt ab, und eigene Symbole werden nicht mehr abgeschnitten.'],
