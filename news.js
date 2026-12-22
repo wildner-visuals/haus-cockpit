@@ -1,15 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-18-woche-teilen-fein';
+  const NEWS_ID = '2026-12-22-suche';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
-    ['Feinschliff:', 'Knöpfe reagieren beim Antippen, Überschriften brechen sauberer um, Support und Account verdecken beim Scrollen nichts mehr und die Anmeldung trägt die Farbe der App.'],
-    ['Woche teilen:', 'Unten auf der Startseite schickst du die nächsten 7 Tage als Text an die Familie.'],
-    ['Monatszeile:', 'Oben steht, wie viele Aufgaben du diesen Monat schon erledigt hast.'],
-    ['Aufschieben:', 'In jeder Aufgabe gibt es jetzt „+1 Woche“ und „+30 Tage“, ohne sie als erledigt zu markieren. Mit Rückgängig.'],
-    ['Überfälliges zuerst:', 'Was liegen geblieben ist, steht in der Übersicht jetzt ganz oben. Dazu ist alles besser lesbar, auch im Dunkeln.'],
-    ['Monatsende bleibt Monatsende:', 'Aufgaben am 31. rutschen nach dem Februar nicht mehr auf den 28.'],
+    ['Vorlagen suchen:', 'Du tippst zum Beispiel „Reifen“ und siehst sofort die passenden Vorlagen.'],
+    ['Woche teilen:', 'Im Text an die Familie steht jetzt auch, was noch offen ist.'],
+    ['Zuverlässiger:', 'Zweimal schnell getippt hakt nichts doppelt ab, und eigene Symbole werden nicht mehr abgeschnitten.'],
   ];
   const KEY = 'haus-cockpit.news';   // je App eigen: alle Apps teilen sich dieselbe Adresse
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

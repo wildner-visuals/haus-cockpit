@@ -45,12 +45,26 @@ let S = load();
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
-    if (raw && Array.isArray(raw.tasks) && Array.isArray(raw.areas)) return { ...defaults(), ...raw, settings: { ...defaults().settings, ...(raw.settings || {}) } };
+    if (raw && Array.isArray(raw.tasks) && Array.isArray(raw.areas)) return heil({ ...defaults(), ...raw, settings: { ...defaults().settings, ...(raw.settings || {}) } });
   } catch (e) { /* leer oder defekt */ }
   return defaults();
 }
+// Kaputte Einträge (altes Backup, halbe Datei) dürfen nicht die ganze App anhalten
+function heil(s) {
+  s.tasks = s.tasks.filter(t => t && typeof t === 'object');
+  s.tasks.forEach(t => {
+    t.title = String(t.title || 'Ohne Titel');
+    if (!validDate(t.due)) t.due = today();
+    if (!UNITS[t.u]) t.u = 'months';
+    if (!(t.n >= 1)) t.n = 1;
+    if (!['', 'pan', 'tinkerbell'].includes(t.wer || '')) t.wer = '';   // WER selbst ist hier noch nicht angelegt
+  });
+  s.history = (Array.isArray(s.history) ? s.history : []).filter(h => h && validDate(h.date));
+  return s;
+}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); window.Cloud && Cloud.queuePush(); } catch (e) { toast('Speichern nicht möglich (Speicher voll?)'); } }
-const area = id => S.areas.find(a => a.id === id) || { id, name: 'Sonstiges', icon: '📌' };
+// Symbol ist freie Eingabe und landet im HTML: hier einmal entschärfen
+const area = id => { const a = S.areas.find(a => a.id === id) || { id, name: 'Sonstiges', icon: '📌' }; return { ...a, icon: esc(a.icon) }; };
 const task = id => S.tasks.find(t => t.id === id);
 const status = t => { const d = diffDays(today(), t.due); return d < 0 ? 'over' : d <= S.settings.soon ? 'soon' : 'ok'; };
 const byDue = (a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title, 'de');
@@ -82,8 +96,11 @@ const jahrKosten = (jahr, test = () => true) => S.history.filter(h => h.kosten &
 const proJahr = t => (t.kosten || 0) * ({ days: 365, weeks: 52, months: 12, years: 1 }[t.u] / t.n);
 
 /* ---------- Aktionen ---------- */
+let zuletztAb = '';
 function complete(id, kosten) {
   const t = task(id); if (!t) return;
+  if (zuletztAb === id) return;   // Doppeltippen erledigt nicht zweimal
+  zuletztAb = id; setTimeout(() => { zuletztAb = ''; }, 900);
   const prev = { due: t.due, tag: t.tag, ticked: t.ticked, lastDone: t.lastDone };
   const entry = { id: uid(), taskId: t.id, title: t.title, area: t.area, date: today(), due: t.due };
   const k = kosten === undefined ? t.kosten : kosten; if (k) entry.kosten = k;
@@ -93,7 +110,7 @@ function complete(id, kosten) {
   t.due = next; t.tag = tag; t.ticked = {}; t.lastDone = today();
   S.history.unshift(entry); save(); render(); closeSheet();
   toast(`Erledigt${entry.kosten ? ` für ${euro(entry.kosten)}` : ''}. Nächster Termin: ${fmt(next)}`, 'Rückgängig', () => {
-    Object.assign(t, prev); S.history = S.history.filter(h => h.id !== entry.id); save(); render();
+    Object.assign(t, prev); zuletztAb = ''; S.history = S.history.filter(h => h.id !== entry.id); save(); render();
   });
 }
 function icsText(list) {
@@ -125,7 +142,7 @@ const slug = s => s.toLowerCase().replace(/[äöüß]/g, c => ({ ä: 'ae', ö: '
 const toCalendar = t => saveFile(`${slug(t.title) || 'termin'}.ics`, 'text/calendar', icsText([t]));
 
 /* ---------- UI-Grundlagen ---------- */
-const ui = { tab: 'home', area: 'all', tplArea: 'all', wer: 'all', jahr: String(new Date().getFullYear()) };
+const ui = { tab: 'home', area: 'all', tplArea: 'all', such: '', wer: 'all', jahr: String(new Date().getFullYear()) };
 let toastTimer;
 function toast(msg, label, fn) {
   const el = $('#toast');
@@ -174,7 +191,7 @@ function taskCard(t) {
   </div>`;
 }
 const chips = (cur, act) => `<div class="chips">${[{ id: 'all', name: 'Alle', icon: '' }, ...S.areas].map(a =>
-  `<button class="fchip ${cur === a.id ? 'on' : ''}" data-act="${act}" data-id="${a.id}">${a.icon} ${esc(a.name)}</button>`).join('')}</div>`;
+  `<button class="fchip ${cur === a.id ? 'on' : ''}" data-act="${act}" data-id="${esc(a.id)}">${esc(a.icon)} ${esc(a.name)}</button>`).join('')}</div>`;
 const section = (cls, title, count, body) => body ? `<section><h2 class="sec"><i class="dot ${cls}"></i>${title}<em>${count}</em></h2>${body}</section>` : '';
 
 /* Alle Fälligkeiten (auch wiederkehrende) je Tag für einen Zeitraum */
@@ -221,7 +238,9 @@ function viewCalendar() {
 function wocheText() {
   const zeilen = S.tasks.filter(t => diffDays(today(), t.due) >= 0 && diffDays(today(), t.due) <= 7).sort(byDue)
     .map(t => `• ${fmt(t.due)}: ${t.title}${t.wer ? ' (' + WER[t.wer][0] + ')' : ''}`);
-  return `Diese Woche im Haus:\n` + (zeilen.length ? zeilen.join('\n') : 'Nichts ist fällig.');
+  const alt = S.tasks.filter(t => diffDays(today(), t.due) < 0).sort(byDue)
+    .map(t => `• ${t.title}${t.wer ? ' (' + WER[t.wer][0] + ')' : ''}, ${dueLabel(t)}`);
+  return (alt.length ? `Noch offen:\n${alt.join('\n')}\n\n` : '') + `Diese Woche im Haus:\n` + (zeilen.length ? zeilen.join('\n') : 'Nichts Neues fällig.');
 }
 // Erledigt im laufenden Monat, als kleine Zeile oben
 function monatErledigt() {
@@ -248,7 +267,7 @@ function viewHome() {
       <div class="hbody"><div class="hk">Nächster Termin</div><div class="hm">${esc(next.title)}</div><div class="hs">${fmt(next.due)} · ${area(next.area).icon} ${esc(area(next.area).name)}</div>${bar(next)}</div>
     </button>` : '';
   const top = `<div class="status ${over.length ? 's-over' : soon.length ? 's-soon' : 's-ok'}"><span class="sdot"></span>${sumText}<em>${fmt(today())}</em></div>
-    <p class="monat-zeile">Diesen Monat schon <b>${monatErledigt()}</b> erledigt</p>`;
+    ${monatErledigt() ? `<p class="monat-zeile">Diesen Monat schon <b>${monatErledigt()}</b> erledigt</p>` : ''}`;
   const doneHtml = done.map(h => `<div class="row done"><span class="tick">✓</span><div class="cbody"><div class="ct">${esc(h.title)}</div><div class="cm"><span class="due">${fmt(h.date, false)}</span><span class="chip">${area(h.area).icon} ${esc(area(h.area).name)}</span></div></div></div>`).join('');
   // Überfälliges zuerst: Das ist das Einzige, was sofort etwas von dir will
   return top + section('r', 'Überfällig', over.length, over.map(taskCard).join('')) + nextHero + viewCalendar()
@@ -267,9 +286,16 @@ function viewTasks() {
   else body = list.map(taskCard).join('');
   return personen + chips(ui.area, 'farea') + body;
 }
+const passt = t => !ui.such || [t.title, t.tip, ...(t.list || [])].join(' ').toLowerCase().includes(ui.such.trim().toLowerCase());
 function viewTemplates() {
-  const list = TEMPLATES.map((t, i) => ({ ...t, i })).filter(t => ui.tplArea === 'all' || t.a === ui.tplArea);
-  return `<p class="hint">Typische Aufgaben zum Übernehmen. Du kannst alles vor dem Speichern anpassen.</p>` + chips(ui.tplArea, 'tarea') + list.map(t => {
+  return `<p class="hint">Typische Aufgaben zum Übernehmen. Du kannst alles vor dem Speichern anpassen.</p>
+    <input id="tpl-such" type="search" placeholder="Vorlage suchen, z. B. Reifen" aria-label="Vorlage suchen" value="${esc(ui.such)}">`
+    + chips(ui.tplArea, 'tarea') + `<div id="tpl-liste">${tplListe()}</div>`;
+}
+function tplListe() {
+  const list = TEMPLATES.map((t, i) => ({ ...t, i })).filter(t => (ui.tplArea === 'all' || t.a === ui.tplArea) && passt(t));
+  if (!list.length) return `<div class="empty small"><p>Keine Vorlage passt dazu.</p><button class="btn primary" data-act="new">Eigene Aufgabe anlegen</button></div>`;
+  return list.map(t => {
     const a = area(t.a), have = S.tasks.some(x => x.title === t.title);
     return `<div class="tpl"><div class="tt">${esc(t.title)}</div>
       <div class="cm"><span class="chip">${a.icon} ${esc(a.name)}</span><span class="chip">${ico('wdh')}${everyText(t)}</span>${t.list ? `<span class="chip">☑︎ ${t.list.length}</span>` : ''}${have ? '<span class="chip ok">✓ übernommen</span>' : ''}</div>
@@ -372,7 +398,7 @@ function openDetail(id) {
     <h2 class="sh-title">${esc(t.title)}</h2>
     <div class="duebox s-${s}"><b>${dueLabel(t)}</b><span>${fmt(t.due)}</span></div>
     ${t.notes ? `<p class="notes">${esc(t.notes)}</p>` : ''}
-    ${list ? `<h3 class="sub">Checkliste</h3><div class="cklist">${list}</div>` : ''}
+    ${list ? `<h3 class="sub">Checkliste <span id="ck-stand">${progress(t)}</span></h3><div class="cklist">${list}</div>` : ''}
     ${last ? `<p class="hint">Zuletzt erledigt: ${fmt(last.date)}${last.von ? ` von ${wer(last.von)[0]}` : ''}${last.kosten ? ` für ${euro(last.kosten)}` : ''}</p>` : ''}
     ${jahrKosten(today().slice(0, 4), h => h.taskId === id) ? `<p class="hint">Dieses Jahr zusammen: ${euro(jahrKosten(today().slice(0, 4), h => h.taskId === id))}</p>` : ''}
     <label class="lbl" for="d-kosten">Was hat es gekostet? (freiwillig)</label><input id="d-kosten" inputmode="decimal" placeholder="z. B. 89,50" value="${feldWert(t.kosten)}">
@@ -387,7 +413,7 @@ function nextMonthDate(m) {
   return iso(new Date(m < cur ? now.getFullYear() + 1 : now.getFullYear(), m - 1, 1));
 }
 function openForm(t, isNew) {
-  const areas = S.areas.map(a => `<option value="${a.id}" ${a.id === t.area ? 'selected' : ''}>${a.icon} ${esc(a.name)}</option>`).join('');
+  const areas = S.areas.map(a => `<option value="${esc(a.id)}" ${a.id === t.area ? 'selected' : ''}>${esc(a.icon)} ${esc(a.name)}</option>`).join('');
   const units = Object.entries(UNITS).map(([k, v]) => `<option value="${k}" ${k === t.u ? 'selected' : ''}>${v[1]}</option>`).join('');
   openSheet(`<h2 class="sh-title">${isNew ? 'Neue Aufgabe' : 'Aufgabe bearbeiten'}</h2>
     <form id="form" data-id="${isNew ? '' : t.id}" autocomplete="off">
@@ -419,7 +445,7 @@ function submitForm(f) {
   save(); closeSheet(); toast(id ? 'Gespeichert' : 'Aufgabe angelegt');
 }
 function openAreas() {
-  const rows = S.areas.map(a => `<div class="arow" data-id="${a.id}"><input class="ai" maxlength="2" value="${esc(a.icon)}" aria-label="Symbol"><input class="an" maxlength="24" value="${esc(a.name)}" aria-label="Name">
+  const rows = S.areas.map(a => `<div class="arow" data-id="${a.id}"><input class="ai" maxlength="8" value="${esc(a.icon)}" aria-label="Symbol"><input class="an" maxlength="24" value="${esc(a.name)}" aria-label="Name">
     <button class="x" data-act="delarea" data-id="${a.id}" aria-label="Bereich löschen">×</button></div>`).join('');
   openSheet(`<h2 class="sh-title">Bereiche</h2><p class="hint">Symbol (Emoji) und Name. Ein Bereich kann nur gelöscht werden, wenn er keine Aufgaben enthält.</p>
     <div id="arows">${rows}</div><button class="btn" data-act="addarea">+ Bereich hinzufügen</button>
@@ -492,7 +518,7 @@ document.addEventListener('click', e => {
     case 'areas': openAreas(); break;
     case 'addarea': {
       const r = document.createElement('div'); r.className = 'arow'; r.dataset.id = 'a' + uid();
-      r.innerHTML = '<input class="ai" maxlength="2" value="📌" aria-label="Symbol"><input class="an" maxlength="24" placeholder="Name" aria-label="Name"><button class="x" data-act="delarea" aria-label="Entfernen">×</button>';
+      r.innerHTML = '<input class="ai" maxlength="8" value="📌" aria-label="Symbol"><input class="an" maxlength="24" placeholder="Name" aria-label="Name"><button class="x" data-act="delarea" aria-label="Entfernen">×</button>';
       $('#arows').appendChild(r); r.querySelector('.an').focus(); break;
     }
     case 'delarea': {
@@ -514,6 +540,7 @@ document.addEventListener('change', e => {
   if (el.dataset && el.dataset.act === 'tick') {
     const t = task(el.dataset.id), item = t.checklist[+el.dataset.i];
     t.ticked = t.ticked || {}; if (el.checked) t.ticked[item] = true; else delete t.ticked[item]; save();
+    const stand = $('#ck-stand'); if (stand) stand.textContent = progress(t);
   }
   if (el.id === 'f-jahr') { ui.jahr = el.value; render(); }
   if (el.id === 'file' && el.files[0]) {
@@ -523,12 +550,13 @@ document.addEventListener('change', e => {
         const obj = JSON.parse(r.result), d = obj.data || obj;
         if (!Array.isArray(d.tasks) || !Array.isArray(d.areas) || !Array.isArray(d.history || [])) throw 0;
         if (!confirm(`Backup mit ${d.tasks.length} Aufgaben laden? Die aktuellen Daten werden ersetzt.`)) return;
-        S = { ...defaults(), ...d, settings: { ...defaults().settings, ...(d.settings || {}) } }; save(); render(); toast('Backup geladen');
+        S = heil({ ...defaults(), ...d, settings: { ...defaults().settings, ...(d.settings || {}) } }); save(); render(); toast('Backup geladen');
       } catch (err) { toast('Diese Datei ist kein gültiges Backup'); }
     };
     r.readAsText(el.files[0]); el.value = '';
   }
 });
+document.addEventListener('input', e => { if (e.target.id === 'tpl-such') { ui.such = e.target.value; $('#tpl-liste').innerHTML = tplListe(); } });
 document.addEventListener('submit', e => { if (e.target.id === 'form') { e.preventDefault(); submitForm(e.target); } if (e.target.id === 'hform') { e.preventDefault(); submitHist(e.target); } });
 document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
 $('#fab').addEventListener('click', () => openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true));

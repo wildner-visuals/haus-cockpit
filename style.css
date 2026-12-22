@@ -288,3 +288,9 @@ button:active:not(:disabled) { scale: .97; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.07); } }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+/* 22.12.: Vorlagensuche, schmale Geräte */
+#tpl-such{width:100%;box-sizing:border-box;min-height:46px;margin:0 0 10px}
+.seg.wahl button{min-width:0;padding-left:6px;padding-right:6px}
+@media (max-width:360px){.seg.wahl{flex-direction:column}}
+#ck-stand{font-weight:600;opacity:.65;margin-left:6px}
