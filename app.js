@@ -62,7 +62,7 @@ function heil(s) {
   s.history = (Array.isArray(s.history) ? s.history : []).filter(h => h && validDate(h.date));
   return s;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); window.Cloud && Cloud.queuePush(); } catch (e) { toast('Speichern nicht möglich (Speicher voll?)'); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); window.Cloud && Cloud.queuePush(); } catch (e) { setTimeout(() => toast('Speichern nicht möglich (Speicher voll?)'), 0); } }
 // Symbol ist freie Eingabe und landet im HTML: hier einmal entschärfen
 const area = id => { const a = S.areas.find(a => a.id === id) || { id, name: 'Sonstiges', icon: '📌' }; return { ...a, icon: esc(a.icon) }; };
 const task = id => S.tasks.find(t => t.id === id);
@@ -132,11 +132,12 @@ function icsText(list) {
 async function saveFile(name, type, text) {
   try {
     const file = new File([text], name, { type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
+  } catch (e) { if (e && e.name === 'AbortError') return false; }
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return true;
 }
 const slug = s => s.toLowerCase().replace(/[äöüß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }[c])).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const toCalendar = t => saveFile(`${slug(t.title) || 'termin'}.ics`, 'text/calendar', icsText([t]));
@@ -222,7 +223,7 @@ function viewCalendar() {
     const dots = list.length ? `<span class="dots">${list.slice(0, 3).map(() => `<i class="${st}"></i>`).join('')}</span>` : '';
     cells.push(`<button class="day ${key === today() ? 'today' : ''} ${key === ui.day ? 'sel' : ''} ${list.length ? 'has' : ''}" data-act="calday" data-id="${key}" aria-label="${fmt(key)}">${day}${dots}</button>`);
   }
-  const dayList = (occ[ui.day] || []).map(t => `<div class="row" data-act="open" data-id="${t.id}"><div class="cbody"><div class="ct">${esc(t.title)}</div><div class="cm"><span class="chip">${area(t.area).icon} ${esc(area(t.area).name)}</span></div></div></div>`).join('');
+  const dayList = (occ[ui.day] || occurrences(ui.day, ui.day)[ui.day] || []).map(t => `<div class="row" data-act="open" data-id="${t.id}"><div class="cbody"><div class="ct">${esc(t.title)}</div><div class="cm"><span class="chip">${area(t.area).icon} ${esc(area(t.area).name)}</span></div></div></div>`).join('');
   const head = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<span class="wd">${x}</span>`).join('');
   const mname = first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   return `<section class="panel calendar">
@@ -348,7 +349,7 @@ function submitHist(f) {
   save(); closeSheet(); toast('Gespeichert');
 }
 function viewMore() {
-  const lb = S.lastBackup ? `Letztes Backup: ${fmt(S.lastBackup.slice(0, 10))}` : 'Noch kein Backup erstellt';
+  const lb = S.lastBackup ? `Letztes Backup: ${fmt(iso(new Date(S.lastBackup)))}` : 'Noch kein Backup erstellt';
   return `<section class="panel"><h2>Backup</h2><p class="hint">Deine Daten liegen in eurer privaten Cloud und auf diesem Gerät. Ein Backup als Datei ist trotzdem sinnvoll. ${lb}.</p>
     <button class="btn primary" data-act="export">Backup exportieren</button><button class="btn" data-act="import">Backup importieren</button>
     <input type="file" id="file" accept="application/json,.json" hidden></section>
@@ -509,8 +510,8 @@ document.addEventListener('click', e => {
     }
     case 'soon': S.settings.soon = +id; save(); render(); break;
     case 'export': {
-      S.lastBackup = new Date().toISOString(); save();
-      saveFile(`haus-cockpit-backup-${today()}.json`, 'application/json', JSON.stringify({ app: 'haus-cockpit', exported: S.lastBackup, data: S }, null, 2)); render(); break;
+      const am = new Date().toISOString();   // erst merken, wenn die Datei wirklich gesichert wurde
+      saveFile(`haus-cockpit-backup-${today()}.json`, 'application/json', JSON.stringify({ app: 'haus-cockpit', exported: am, data: { ...S, lastBackup: am } }, null, 2)).then(ok => { if (ok) { S.lastBackup = am; save(); if (!sheetOpen()) render(); } }); break;
     }
     case 'import': $('#file').click(); break;
     case 'icsall': if (!S.tasks.length) return toast('Noch keine Aufgaben vorhanden'); saveFile('haus-cockpit-termine.ics', 'text/calendar', icsText([...S.tasks].sort(byDue))); break;
@@ -562,7 +563,17 @@ document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('cli
 $('#fab').addEventListener('click', () => openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true));
 $('#sheet .backdrop').addEventListener('click', closeSheet);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.cbody[data-act]')) e.target.click(); if (e.key === 'Escape' && sheetOpen()) closeSheet(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheetOpen()) render(); });
+let standTag = today();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const alt = standTag; standTag = today();
+  if (alt !== standTag) {   // über Nacht offen: Kalender und Kostenjahr mitnehmen, wenn sie auf „heute“ standen
+    if (ui.day === alt) ui.day = standTag;
+    if (ui.cal === monthStart(alt)) ui.cal = monthStart(standTag);
+    if (ui.jahr === alt.slice(0, 4)) ui.jahr = standTag.slice(0, 4);
+  }
+  if (!sheetOpen()) render();
+});
 
 // Push-Knopf (push.js) schwebt nicht über Karten, sondern steht unter „Mehr“ → Erinnerungen
 let pushBtn = null;
