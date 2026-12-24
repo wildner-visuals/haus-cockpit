@@ -580,7 +580,9 @@ render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 // Automatische Aktualisierung: beim Öffnen nach einer neuen Version suchen; wird sie übernommen, einmal neu laden.
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
-  const hadController = !!navigator.serviceWorker.controller;
+  // Beim ersten Öffnen aus Jarvis steuert dessen Service Worker die Seite, das ist kein Update dieser App
+  const steuert = navigator.serviceWorker.controller;
+  const hadController = !!steuert && steuert.scriptURL === new URL('sw.js', document.baseURI).href;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController && !reloaded) { reloaded = true; location.reload(); }
