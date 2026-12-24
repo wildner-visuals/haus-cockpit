@@ -515,7 +515,7 @@ document.addEventListener('click', e => {
     }
     case 'import': $('#file').click(); break;
     case 'icsall': if (!S.tasks.length) return toast('Noch keine Aufgaben vorhanden'); saveFile('haus-cockpit-termine.ics', 'text/calendar', icsText([...S.tasks].sort(byDue))); break;
-    case 'reset': if (confirm('Wirklich ALLE Daten löschen? Das kann nicht rückgängig gemacht werden. Erstelle vorher ein Backup.')) { S = defaults(); save(); render(); toast('Alle Daten gelöscht'); } break;
+    case 'reset': if (confirm('Wirklich ALLE Daten löschen? Die Gruppe verlässt du dabei. Gelöscht wird nur auf diesem Gerät, die anderen behalten alles. Das kann nicht rückgängig gemacht werden. Erstelle vorher ein Backup.')) { window.gruppeVergessen?.(); localStorage.removeItem(KEY); S = defaults(); save(); render(); toast('Alle Daten gelöscht'); } break;
     case 'areas': openAreas(); break;
     case 'addarea': {
       const r = document.createElement('div'); r.className = 'arow'; r.dataset.id = 'a' + uid();
