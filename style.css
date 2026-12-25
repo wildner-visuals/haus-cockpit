@@ -154,6 +154,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .day.sel .dots i{background:var(--accent-t)}
 .dayhead{margin:14px 4px 8px;font-weight:650;font-size:15px}
 .calendar .row{margin-bottom:6px;padding:10px 12px}
+/* Sehr schmale Handys: alle sieben Wochentage passen in die Breite */
+@media (max-width:359px){.grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.day{aspect-ratio:auto;min-width:0}}
 
 /* ---------- Gestaltung 27.11.2026: Zuhause – Haus, Camper, Auto im Abendlicht ---------- */
 :root{--bg:#f5f1ea;--card:#fffdf9;--line:#e6ddd0;--text:#1f2c36;--muted:#6d767c;--accent:#2c6a80;
