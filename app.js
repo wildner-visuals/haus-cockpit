@@ -462,7 +462,7 @@ document.addEventListener('click', e => {
   const act = el.dataset.act, id = el.dataset.id;
   switch (act) {
     case 'tab': ui.tab = id; render(); window.scrollTo(0, 0); break;
-    case 'calmove': ui.cal = shiftMonth(ui.cal, +id); render(); break;
+    case 'calmove': ui.cal = shiftMonth(ui.cal, +id); ui.day = monthStart(today()) === ui.cal ? today() : ui.cal; render(); break;   // unter dem Kalender nie ein Tag aus einem anderen Monat
     case 'calday': ui.day = id; render(); break;
     case 'new': openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true); break;
     case 'open': openDetail(id); break;
