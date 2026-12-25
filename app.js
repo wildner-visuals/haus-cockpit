@@ -166,7 +166,7 @@ function progressOf(t) {
 }
 function cdnBadge(t) {
   const d = diffDays(today(), t.due), s = status(t);
-  if (d < 0) return `<div class="cdn s-over"><b>${-d}</b><span>Tage über</span></div>`;
+  if (d < 0) return `<div class="cdn s-over"><b>${-d}</b><span>${d === -1 ? 'Tag' : 'Tage'} über</span></div>`;
   if (d === 0) return `<div class="cdn s-soon"><b>0</b><span>heute</span></div>`;
   return `<div class="cdn s-${s}"><b>${d}</b><span>${d === 1 ? 'Tag' : 'Tage'}</span></div>`;
 }
