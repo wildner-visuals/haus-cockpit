@@ -200,7 +200,7 @@ ${an('schliessen') ? `@media (prefers-reduced-motion:no-preference){
       if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { anders++; return; }
       if (a.nodeType === 3) {
         if (a.data.trim() === b.data.trim()) { if (a.data.trim()) gleich++; }
-        else if (zahlPaar(a.data, b.data)) paare.push([b.parentElement, a.data]);
+        else if (zahlPaar(a.data, b.data)) { if (b.parentElement) paare.push([b.parentElement, a.data]); }
         else anders++;
         return;
       }
