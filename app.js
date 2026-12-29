@@ -77,6 +77,7 @@ function dueLabel(t) {
   if (d <= 45) return `in ${d} Tagen`;
   return `am ${fmt(t.due)}`;
 }
+const ckAnteil = t => { const l = t.checklist || []; return l.length ? Math.round(l.filter(x => (t.ticked || {})[x]).length / l.length * 100) : 0; };
 const progress = t => { const l = t.checklist || []; if (!l.length) return ''; const c = l.filter(x => (t.ticked || {})[x]).length; return `${c}/${l.length}`; };
 
 /* ---------- Wer und was kostet es ---------- */
@@ -167,7 +168,7 @@ function progressOf(t) {
 function cdnBadge(t) {
   const d = diffDays(today(), t.due), s = status(t);
   if (d < 0) return `<div class="cdn s-over"><b>${-d}</b><span>${d === -1 ? 'Tag' : 'Tage'} über</span></div>`;
-  if (d === 0) return `<div class="cdn s-soon"><b>0</b><span>heute</span></div>`;
+  if (d === 0) return `<div class="cdn s-soon wort"><b>heute</b></div>`;
   return `<div class="cdn s-${s}"><b>${d}</b><span>${d === 1 ? 'Tag' : 'Tage'}</span></div>`;
 }
 const bar = t => `<div class="pbar" aria-hidden="true"><i style="width:${Math.round(progressOf(t) * 100)}%"></i></div>`;
@@ -244,6 +245,30 @@ function wocheText() {
   return (alt.length ? `Noch offen:\n${alt.join('\n')}\n\n` : '') + `Diese Woche im Haus:\n` + (zeilen.length ? zeilen.join('\n') : 'Nichts Neues fällig.');
 }
 // Erledigt im laufenden Monat, als kleine Zeile oben
+/* Diesen Monat: Erledigtes und was bis Monatsende noch kommt. Warum: Ein angefangener Balken zieht zum Weitermachen, „1 erledigt“ allein sagt nicht, wie viel fehlt. */
+function monatStand() {
+  const ym = today().slice(0, 7), zu = monatErledigt(), offen = S.tasks.filter(t => t.due.slice(0, 7) <= ym).length;
+  return { zu, offen, alle: zu + offen, pct: zu + offen ? Math.round(zu / (zu + offen) * 100) : 0 };
+}
+function standKarte(over, soon) {
+  const heute = soon.filter(t => t.due === today()).length, bald = soon.length - heute, dran = over.length + heute, m = monatStand();
+  const teile = [over.length && `<span class="w-over">${over.length} überfällig</span>`, heute && `<span class="w-soon">${heute} heute fällig</span>`, bald && `<span>${bald} bald fällig</span>`].filter(Boolean).join('');
+  const balken = m.alle ? `<div class="mbar" role="img" aria-label="${m.zu} von ${m.alle} Aufgaben in diesem Monat erledigt"><i style="width:${m.pct}%"></i></div>
+    <p class="mtext"><b>${m.zu} von ${m.alle}</b> diesen Monat erledigt</p>` : '';
+  return `<div class="stand${dran ? '' : ' frei'}">
+    <div class="stand-kopf">${dran ? '' : '<svg class="gross-haken" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6.5 6.5L33.5 18" pathLength="1"/></svg>'}
+      <div><b class="stand-titel">${dran ? (dran === 1 ? 'Eine Aufgabe ist dran' : dran + ' Aufgaben sind dran') : m.zu ? 'Alles geschafft' : 'Gerade ist nichts dran'}</b>${teile ? `<div class="stand-worte">${teile}</div>` : '<div class="stand-worte"><span>Nichts wird in nächster Zeit fällig</span></div>'}</div></div>
+    ${balken}</div>`;
+}
+/* Kurzer Haken auf dem Knopf, bevor das Fenster zugeht. Gespeichert ist da schon. */
+function fertigZu(knopf) {
+  const F = window.Feinschliff;
+  if (!F || !knopf) return closeSheet();
+  $('#sheet').classList.add('fertig');
+  F.ring(knopf).haken(200);
+  setTimeout(() => { $('#sheet').classList.remove('fertig'); if (knopf.isConnected && sheetOpen()) closeSheet(); }, 620);
+}
+const zumVerlauf = von => { const z = $('.tabbar [data-tab=verlauf]'); if (von && z) window.Feinschliff?.bogen(von, z, { inhalt: '<span class="flug">✓</span>' }); };
 function monatErledigt() {
   const ym = today().slice(0, 7);
   return S.history.filter(h => h.date && h.date.startsWith(ym)).length;
@@ -260,15 +285,12 @@ function viewHome() {
     <button class="btn primary" data-act="tab" data-id="vorlagen">Vorlagen ansehen</button>
     <button class="btn" data-act="new">Eigene Aufgabe anlegen</button></div>`;
   const next = S.tasks.filter(t => diffDays(today(), t.due) >= 0).sort(byDue)[0];
-  const sumText = over.length || soon.length
-    ? [over.length && `${over.length} überfällig`, soon.length && `${soon.length} bald fällig`].filter(Boolean).join(' · ')
-    : 'Alles im grünen Bereich';
+  const tageBis = next ? diffDays(today(), next.due) : 0;
   const nextHero = next ? `<button class="hero" data-act="open" data-id="${next.id}">
-      <div class="hbig"><b>${diffDays(today(), next.due)}</b><span>${diffDays(today(), next.due) === 1 ? 'Tag' : 'Tage'}</span></div>
+      <div class="hbig${tageBis ? '' : ' hheute'}">${tageBis ? `<b>${tageBis}</b><span>${tageBis === 1 ? 'Tag' : 'Tage'}</span>` : '<b>Heute</b>'}</div>
       <div class="hbody"><div class="hk">Nächster Termin</div><div class="hm">${esc(next.title)}</div><div class="hs">${fmt(next.due)} · ${area(next.area).icon} ${esc(area(next.area).name)}</div>${bar(next)}</div>
     </button>` : '';
-  const top = `<div class="status ${over.length ? 's-over' : soon.length ? 's-soon' : 's-ok'}"><span class="sdot"></span>${sumText}<em>${fmt(today())}</em></div>
-    ${monatErledigt() ? `<p class="monat-zeile">Diesen Monat schon <b>${monatErledigt()}</b> erledigt</p>` : ''}`;
+  const top = standKarte(over, soon);
   const doneHtml = done.map(h => `<div class="row done"><span class="tick">✓</span><div class="cbody"><div class="ct">${esc(h.title)}</div><div class="cm"><span class="due">${fmt(h.date, false)}</span><span class="chip">${area(h.area).icon} ${esc(area(h.area).name)}</span></div></div></div>`).join('');
   // Überfälliges zuerst: Das ist das Einzige, was sofort etwas von dir will
   return top + section('r', 'Überfällig', over.length, over.map(taskCard).join('')) + nextHero + viewCalendar()
@@ -346,7 +368,7 @@ function submitHist(f) {
   if (k) h.kosten = k; else delete h.kosten;
   if ($('#h-von').value) h.von = $('#h-von').value; else delete h.von;
   h.date = d; S.history.sort((a, b) => b.date.localeCompare(a.date));
-  save(); closeSheet(); toast('Gespeichert');
+  save(); fertigZu(f.querySelector('[type=submit]')); toast('Gespeichert');
 }
 function viewMore() {
   const lb = S.lastBackup ? `Letztes Backup: ${fmt(iso(new Date(S.lastBackup)))}` : 'Noch kein Backup erstellt';
@@ -399,7 +421,7 @@ function openDetail(id) {
     <h2 class="sh-title">${esc(t.title)}</h2>
     <div class="duebox s-${s}"><b>${dueLabel(t)}</b><span>${fmt(t.due)}</span></div>
     ${t.notes ? `<p class="notes">${esc(t.notes)}</p>` : ''}
-    ${list ? `<h3 class="sub">Checkliste <span id="ck-stand">${progress(t)}</span></h3><div class="cklist">${list}</div>` : ''}
+    ${list ? `<h3 class="sub">Checkliste <span id="ck-stand">${progress(t)}</span></h3><div class="mbar ckbar" aria-hidden="true"><i id="ck-bar" style="width:${ckAnteil(t)}%"></i></div><div class="cklist">${list}</div>` : ''}
     ${last ? `<p class="hint">Zuletzt erledigt: ${fmt(last.date)}${last.von ? ` von ${wer(last.von)[0]}` : ''}${last.kosten ? ` für ${euro(last.kosten)}` : ''}</p>` : ''}
     ${jahrKosten(today().slice(0, 4), h => h.taskId === id) ? `<p class="hint">Dieses Jahr zusammen: ${euro(jahrKosten(today().slice(0, 4), h => h.taskId === id))}</p>` : ''}
     <label class="lbl" for="d-kosten">Was hat es gekostet? (freiwillig)</label><input id="d-kosten" inputmode="decimal" placeholder="z. B. 89,50" value="${feldWert(t.kosten)}">
@@ -443,7 +465,7 @@ function submitForm(f) {
   data.tag = bisher && bisher.tag && bisher.due === due && monatlich(bisher.u) && monatlich(data.u) ? bisher.tag : tagVon(due);
   if (id) { const t = task(id); const old = t.ticked || {}; Object.assign(t, data); t.ticked = Object.fromEntries(checklist.filter(x => old[x]).map(x => [x, true])); }
   else S.tasks.push({ id: uid(), ticked: {}, created: today(), ...data });
-  save(); closeSheet(); toast(id ? 'Gespeichert' : 'Aufgabe angelegt');
+  save(); fertigZu(f.querySelector('[type=submit]')); toast(id ? 'Gespeichert' : 'Aufgabe angelegt');
 }
 function openAreas() {
   const rows = S.areas.map(a => `<div class="arow" data-id="${a.id}"><input class="ai" maxlength="8" value="${esc(a.icon)}" aria-label="Symbol"><input class="an" maxlength="24" value="${esc(a.name)}" aria-label="Name">
@@ -473,6 +495,7 @@ document.addEventListener('click', e => {
       if (card && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         if (card.classList.contains('doing')) break;
         card.classList.add('doing'); if (navigator.vibrate) navigator.vibrate(12);
+        zumVerlauf(el);
         setTimeout(() => complete(id), 380);
       } else complete(id);
       break;
@@ -480,7 +503,7 @@ document.addEventListener('click', e => {
     case 'donekosten': {
       const k = betrag($('#d-kosten').value);
       if (Number.isNaN(k)) return toast('Bitte einen Betrag wie 89,50 eingeben');
-      complete(id, k || 0); break;
+      zumVerlauf(el); complete(id, k || 0); break;
     }
     case 'fwer': ui.wer = id; render(); break;
     case 'wochetext': {
@@ -532,7 +555,7 @@ document.addEventListener('click', e => {
       if (!list.length) return toast('Mindestens ein Bereich nötig');
       const ids = new Set(list.map(a => a.id));
       if (S.tasks.some(t => !ids.has(t.area))) return toast('Ein Bereich mit Aufgaben fehlt');
-      S.areas = list; if (!ids.has(ui.area)) ui.area = 'all'; if (!ids.has(ui.tplArea)) ui.tplArea = 'all'; save(); closeSheet(); toast('Bereiche gespeichert'); break;
+      S.areas = list; if (!ids.has(ui.area)) ui.area = 'all'; if (!ids.has(ui.tplArea)) ui.tplArea = 'all'; save(); fertigZu(el); toast('Bereiche gespeichert'); break;
     }
   }
 });
@@ -542,6 +565,7 @@ document.addEventListener('change', e => {
     const t = task(el.dataset.id), item = t.checklist[+el.dataset.i];
     t.ticked = t.ticked || {}; if (el.checked) t.ticked[item] = true; else delete t.ticked[item]; save();
     const stand = $('#ck-stand'); if (stand) stand.textContent = progress(t);
+    const cb = $('#ck-bar'); if (cb) { cb.style.width = ckAnteil(t) + '%'; cb.parentNode.classList.toggle('voll', ckAnteil(t) === 100); }
   }
   if (el.id === 'f-jahr') { ui.jahr = el.value; render(); }
   if (el.id === 'file' && el.files[0]) {
@@ -558,7 +582,7 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'tpl-such') { ui.such = e.target.value; $('#tpl-liste').innerHTML = tplListe(); } });
-document.addEventListener('submit', e => { if (e.target.id === 'form') { e.preventDefault(); submitForm(e.target); } if (e.target.id === 'hform') { e.preventDefault(); submitHist(e.target); } });
+document.addEventListener('submit', e => { if ($('#sheet').classList.contains('fertig')) return e.preventDefault(); if (e.target.id === 'form') { e.preventDefault(); submitForm(e.target); } if (e.target.id === 'hform') { e.preventDefault(); submitHist(e.target); } });
 document.querySelectorAll('.tabbar button').forEach(b => b.addEventListener('click', () => { ui.tab = b.dataset.tab; render(); window.scrollTo(0, 0); }));
 $('#fab').addEventListener('click', () => openForm({ title: '', area: ui.area !== 'all' ? ui.area : S.areas[0].id, n: 1, u: 'months', due: today(), checklist: [], notes: '' }, true));
 $('#sheet .backdrop').addEventListener('click', closeSheet);

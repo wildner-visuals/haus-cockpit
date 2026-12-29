@@ -1,7 +1,7 @@
 /* Service Worker: macht die App offline nutzbar. Bei Änderungen an Dateien VERSION erhöhen. */
-const VERSION = 'v62';
+const VERSION = 'v63';
 const CACHE = 'haus-cockpit-' + VERSION;
-const FILES = ['szene.js', 'passwort-auge.js', './', 'hilfe.js', 'ziehen.js', 'index.html', 'news.js', 'style.css', 'kopf.svg', 'data.js', 'app.js', 'zoomsperre.js', 'push.js', 'gruppe.js', 'ich.js', 'manifest.webmanifest',
+const FILES = ['feinschliff.js', 'szene.js', 'passwort-auge.js', './', 'hilfe.js', 'ziehen.js', 'index.html', 'news.js', 'style.css', 'kopf.svg', 'data.js', 'app.js', 'zoomsperre.js', 'push.js', 'gruppe.js', 'ich.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

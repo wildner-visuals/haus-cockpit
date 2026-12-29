@@ -296,3 +296,30 @@ button:active:not(:disabled) { scale: .97; }
 .seg.wahl button{min-width:0;padding-left:6px;padding-right:6px}
 @media (max-width:360px){.seg.wahl{flex-direction:column}}
 #ck-stand{font-weight:600;opacity:.65;margin-left:6px}
+
+
+/* ---------- 29.12.2026: Stand des Monats, Abschluss, ruhigere Rahmen ---------- */
+.stand{padding:16px 18px;border-radius:22px;background:var(--card);box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--accent) 16%,transparent);margin-bottom:14px}
+.stand-kopf{display:flex;align-items:center;gap:14px}
+.stand-titel{display:block;font:700 20px/1.2 var(--display);letter-spacing:-.01em}
+.stand-worte{display:flex;flex-wrap:wrap;gap:2px 0;margin-top:4px;font-size:14px;color:var(--muted)}
+.stand-worte span+span::before{content:"·";margin:0 7px;color:var(--muted);font-weight:400}
+.w-over{color:var(--red-t);font-weight:650}.w-soon{color:var(--amber-t);font-weight:650}
+.mbar{height:10px;margin-top:14px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.mbar i{display:block;height:100%;min-width:6px;border-radius:999px;background:var(--accent);transition:width .45s cubic-bezier(.2,.8,.25,1)}
+.mtext{margin:7px 0 0;font-size:14px;color:var(--muted)}.mtext b{color:var(--text);font-variant-numeric:tabular-nums}
+.stand.frei{border-color:color-mix(in srgb,var(--green) 40%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--green) 13%,var(--card)),var(--card) 70%)}
+.stand.frei .mbar{background:color-mix(in srgb,var(--green) 18%,transparent)}.stand.frei .mbar i,.ckbar.voll i{background:var(--green)}
+.gross-haken{flex:none;width:52px;height:52px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gross-haken circle{fill:var(--green)}
+.gross-haken path{stroke:var(--card);stroke-width:4.5;stroke-dasharray:1;animation:hc-haken .4s ease-out .25s both}
+@keyframes hc-haken{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.ckbar{margin:0 4px 10px}
+.stand+section .sec{margin-top:18px}
+.hbig.hheute b{font-size:22px;letter-spacing:-.01em}
+.cdn.wort b{font-size:16px;padding:7px 0;letter-spacing:0}
+.flug{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font:700 17px/1 system-ui}
+#sheet.fertig form,#sheet.fertig .btn{pointer-events:none}
+.btn,input,select,textarea{border-color:color-mix(in srgb,var(--text) 13%,transparent)}.btn.primary{border-color:transparent}
+.panel,.calendar{border:1px solid color-mix(in srgb,var(--text) 6%,transparent)}
+@media (prefers-reduced-motion:reduce){.gross-haken path{animation:none}}
