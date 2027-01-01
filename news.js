@@ -1,9 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-29-monatsbalken';
+  const NEWS_ID = '2027-01-01-fluessig';
   const TITLE = 'Neu im Haus-Cockpit';
   const NEWS = [
+    ['Flüssiger:', 'Der Hintergrund läuft beim Scrollen und Tippen weiter, ohne zu stocken.'],
     ['Oben auf einen Blick:', 'Ein Balken zeigt, wie viel du diesen Monat schon geschafft hast. Heute Fälliges steht jetzt in Worten da.'],
     ['Alles geschafft:', 'Ist nichts mehr offen, bekommst du einen großen Haken.'],
     ['Abhaken:', 'Der Haken fliegt in den Verlauf. Beim Speichern siehst du ein kurzes Häkchen im Knopf.'],
